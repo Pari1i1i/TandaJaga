@@ -66,6 +66,18 @@ html.landing-snap-root {
   scroll-snap-type: y proximity;
   scroll-behavior: smooth;
   scroll-padding-top: 60px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.landing-snap-root body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.landing-snap-root::-webkit-scrollbar,
+html.landing-snap-root body::-webkit-scrollbar {
+  display: none;
 }
 
 @media (min-width: 1024px) {

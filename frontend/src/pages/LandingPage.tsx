@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Link } from "react-router-dom";
 import illustBlindAdmin from "../assets/figma/illust-blind-admin.svg";
 import illustControlledLink from "../assets/figma/illust-controlled-link.svg";
 import illustFinalCta from "../assets/figma/illust-final-cta.svg";
@@ -27,6 +26,7 @@ type SectionId = (typeof SECTION_NAV)[number]["id"];
 
 const ANATOMY_CARDS = [
   {
+    index: "01",
     title: "Tanda Air Kontekstual",
     description:
       "Menjaga NIK dan wajah tetap terbaca sistem resmi, atau menutup rapat seluruh kartu untuk sewa manual.",
@@ -34,6 +34,7 @@ const ANATOMY_CARDS = [
     alt: "Ilustrasi tanda air kontekstual ramah OCR dan mode tutup penuh pada e-KTP",
   },
   {
+    index: "02",
     title: "Sensor Piksel Permanen",
     description:
       "Menimpa piksel tanda tangan atau NIK secara permanen sehingga tidak tembus saat kontras foto dinaikkan.",
@@ -41,6 +42,7 @@ const ANATOMY_CARDS = [
     alt: "Ilustrasi sensor piksel permanen yang menimpa area sensitif dokumen",
   },
   {
+    index: "03",
     title: "Leak Tracer Forensik",
     description:
       "Lacak kode tanda air atau unggah foto yang bocor untuk langsung mengetahui siapa penerima aslinya.",
@@ -52,17 +54,17 @@ const ANATOMY_CARDS = [
 const ROLE_ROWS = [
   {
     role: "Pemilik",
-    pillClass: "bg-[var(--bg-muted)] text-[var(--brand-navy)]",
+    pillClass: "bg-[#f5c438]/[0.18] text-[#f5c438]",
     description: "Memegang kunci penuh dan tombol Cabut Akses kapan saja.",
   },
   {
     role: "Penerima",
-    pillClass: "bg-[var(--sem-blue-tint)] text-[var(--sem-blue)]",
+    pillClass: "bg-[#60a5fa]/[0.18] text-[#93c5fd]",
     description: "Melihat dokumen sesuai kuota tanpa menerima file mentah.",
   },
   {
     role: "Admin",
-    pillClass: "bg-[var(--sem-purple-tint)] text-[var(--sem-purple)]",
+    pillClass: "bg-[#a78bfa]/[0.22] text-[#c4b5fd]",
     description: "Hanya memantau grafik sistem, akses berkas tertutup otomatis.",
   },
 ] as const;
@@ -101,17 +103,33 @@ export function LandingPage() {
     );
 
     elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+
+    const handleScroll = () => {
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 40;
+      if (atBottom) {
+        setActiveSection("mulai");
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   const revealProps = prefersReducedMotion
     ? {}
     : {
-        initial: { opacity: 0, y: 16 },
+        initial: { opacity: 0, y: 18 },
         whileInView: { opacity: 1, y: 0 },
         viewport: { once: true, amount: 0.25 },
-        transition: { duration: 0.42, ease: EASE_OUT },
+        transition: { duration: 0.45, ease: EASE_OUT },
       };
+
+  const isDarkSection = activeSection === "blind-admin";
 
   return (
     <div className="min-h-dvh bg-[var(--bg-paper)] text-[var(--ink-primary)]">
@@ -119,7 +137,7 @@ export function LandingPage() {
 
       <aside
         aria-label="Navigasi bagian halaman"
-        className="hidden xl:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col gap-2.5"
+        className="hidden lg:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col gap-2.5"
       >
         {SECTION_NAV.map((item) => {
           const isActive = activeSection === item.id;
@@ -133,10 +151,14 @@ export function LandingPage() {
               className="group w-7 h-7 flex items-center justify-center rounded-full"
             >
               <span
-                className={`block rounded-full transition-all ${
+                className={`block rounded-full transition-all duration-200 ${
                   isActive
-                    ? "w-2.5 h-6 bg-[var(--brand-navy)]"
-                    : "w-2 h-2 bg-[var(--border-hairline)] group-hover:bg-[var(--ink-secondary)]"
+                    ? isDarkSection
+                      ? "w-2.5 h-6 bg-white"
+                      : "w-2.5 h-6 bg-[var(--brand-navy)]"
+                    : isDarkSection
+                      ? "w-2 h-2 bg-white/30 group-hover:bg-white/70"
+                      : "w-2 h-2 bg-[var(--border-hairline)] group-hover:bg-[var(--ink-secondary)]"
                 }`}
               />
             </a>
@@ -150,15 +172,15 @@ export function LandingPage() {
           id="hero"
           className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-paper)]"
         >
-          <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-12 py-8 lg:py-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="max-w-[1248px] mx-auto w-full px-4 sm:px-6 lg:px-12 py-8 lg:py-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
               <motion.div
-                className="lg:col-span-6 flex flex-col items-start gap-6"
+                className="lg:col-span-6 flex flex-col items-start gap-8"
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: EASE_OUT }}
               >
-                <h1 className="font-serif text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.12] tracking-[-0.02em] text-[var(--ink-primary)] max-w-[560px]">
+                <h1 className="font-serif text-[36px] sm:text-[48px] lg:text-[60px] leading-[1.07] tracking-[-0.02em] text-[var(--ink-primary)] max-w-[560px]">
                   Kirim foto e-KTP tanpa kehilangan kendali.
                 </h1>
 
@@ -188,22 +210,22 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Section 2: Dual-Mode Visual Showcase */}
+        {/* Section 2: Dual-Mode Visual Showcase (Warm Sand + Full-Color Split Cards) */}
         <section
           id="dual-mode"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-paper)] border-t border-[var(--border-hairline)]"
+          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]"
         >
           <motion.div
             {...revealProps}
-            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-10 lg:py-14"
+            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-12 lg:py-16"
           >
-            <h2 className="font-serif text-[28px] sm:text-[34px] lg:text-[36px] leading-[1.2] text-center text-[var(--ink-primary)] mb-8 lg:mb-10">
+            <h2 className="font-serif text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.18] tracking-[-0.015em] text-center text-[var(--ink-primary)] mb-8 lg:mb-11">
               Satu studio, dua jalur pengiriman.
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7">
-              <article className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[24px] p-5 sm:p-7 flex flex-col gap-5">
-                <div className="bg-[var(--sem-blue-tint)] rounded-[16px] p-3 sm:p-4 flex items-center justify-center overflow-hidden">
+              <article className="bg-[var(--sem-blue-tint)] border border-[#bfdbfe] rounded-[28px] p-6 sm:p-9 flex flex-col justify-between gap-6 lg:min-h-[520px] transition-transform duration-300 hover:-translate-y-1">
+                <div className="bg-[var(--sem-blue-tint)] border border-[#dbeafe] rounded-[20px] px-4 py-6 sm:py-7 flex items-center justify-center overflow-hidden">
                   <img
                     src={illustControlledLink}
                     alt="Ilustrasi Controlled Link dengan kuota buka, PIN, dan tombol cabut akses"
@@ -212,17 +234,19 @@ export function LandingPage() {
                     className="w-full max-w-[572px] h-auto block"
                   />
                 </div>
-                <h3 className="font-serif text-[24px] sm:text-[26px] leading-[1.25] text-[var(--ink-primary)]">
-                  Controlled Link
-                </h3>
-                <p className="font-sans text-[14px] leading-[22px] text-[var(--ink-secondary)]">
-                  Penerima cukup melihat lewat tautan berkuota dan PIN tanpa menyimpan file
-                  mentahnya. Cabut akses kapan saja dalam satu klik.
-                </p>
+                <div className="flex flex-col gap-3">
+                  <h3 className="font-serif text-[26px] sm:text-[32px] leading-[1.2] tracking-[-0.01em] text-[var(--ink-primary)]">
+                    Controlled Link
+                  </h3>
+                  <p className="font-sans text-[15px] leading-[24px] text-[var(--ink-secondary)]">
+                    Penerima cukup melihat lewat tautan berkuota dan PIN tanpa menyimpan file
+                    mentahnya. Cabut akses kapan saja dalam satu klik.
+                  </p>
+                </div>
               </article>
 
-              <article className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[24px] p-5 sm:p-7 flex flex-col gap-5">
-                <div className="bg-[var(--sem-green-tint)] rounded-[16px] p-3 sm:p-4 flex items-center justify-center overflow-hidden">
+              <article className="bg-[var(--sem-green-tint)] border border-[#bbf7d0] rounded-[28px] p-6 sm:p-9 flex flex-col justify-between gap-6 lg:min-h-[520px] transition-transform duration-300 hover:-translate-y-1">
+                <div className="bg-[var(--sem-green-tint)] border border-[#dcfce7] rounded-[20px] px-4 py-6 sm:py-7 flex items-center justify-center overflow-hidden">
                   <img
                     src={illustProtectedExport}
                     alt="Ilustrasi Protected Export menghapus EXIF GPS dan menggabungkan dokumen ke PDF bersih"
@@ -231,28 +255,30 @@ export function LandingPage() {
                     className="w-full max-w-[572px] h-auto block"
                   />
                 </div>
-                <h3 className="font-serif text-[24px] sm:text-[26px] leading-[1.25] text-[var(--ink-primary)]">
-                  Protected Export
-                </h3>
-                <p className="font-sans text-[14px] leading-[22px] text-[var(--ink-secondary)]">
-                  Unduh JPG atau gabungan beberapa dokumen ke 1 PDF yang sudah bersih dari
-                  lokasi GPS dan langsung dihapus dari server.
-                </p>
+                <div className="flex flex-col gap-3">
+                  <h3 className="font-serif text-[26px] sm:text-[32px] leading-[1.2] tracking-[-0.01em] text-[var(--ink-primary)]">
+                    Protected Export
+                  </h3>
+                  <p className="font-sans text-[15px] leading-[24px] text-[var(--ink-secondary)]">
+                    Unduh JPG atau gabungan beberapa dokumen ke 1 PDF yang sudah bersih dari
+                    lokasi GPS dan langsung dihapus dari server.
+                  </p>
+                </div>
               </article>
             </div>
           </motion.div>
         </section>
 
-        {/* Section 3: Visual Protection Anatomy */}
+        {/* Section 3: Visual Protection Anatomy (Tall Editorial Cards) */}
         <section
           id="proteksi"
           className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-surface)] border-t border-b border-[var(--border-hairline)]"
         >
           <motion.div
             {...revealProps}
-            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-10 lg:py-14"
+            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-12 lg:py-16"
           >
-            <h2 className="font-serif text-[28px] sm:text-[34px] lg:text-[36px] leading-[1.2] text-[var(--ink-primary)] mb-8 lg:mb-10">
+            <h2 className="font-serif text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.18] tracking-[-0.015em] text-[var(--ink-primary)] mb-8 lg:mb-11">
               Tetap sah untuk verifikator.
             </h2>
 
@@ -260,9 +286,9 @@ export function LandingPage() {
               {ANATOMY_CARDS.map((card) => (
                 <article
                   key={card.title}
-                  className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] rounded-[20px] p-5 flex flex-col gap-4"
+                  className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] rounded-[24px] p-6 sm:p-7 flex flex-col gap-4 lg:min-h-[490px] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--ink-primary)]/25"
                 >
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[14px] p-2.5 flex items-center justify-center overflow-hidden">
+                  <div className="bg-[#f8f6f0] border border-[var(--border-hairline)] rounded-[16px] p-4 sm:p-5 lg:h-[256px] flex items-center justify-center overflow-hidden">
                     <img
                       src={card.image}
                       alt={card.alt}
@@ -271,10 +297,13 @@ export function LandingPage() {
                       className="w-full max-w-[368px] h-auto block"
                     />
                   </div>
-                  <h3 className="font-serif text-[22px] leading-[1.28] text-[var(--ink-primary)]">
+                  <span className="font-mono text-[12px] leading-[16px] font-medium tracking-[0.04em] text-[var(--ink-muted)] mt-1">
+                    {card.index}
+                  </span>
+                  <h3 className="font-serif text-[24px] sm:text-[26px] leading-[1.24] tracking-[-0.01em] text-[var(--ink-primary)]">
                     {card.title}
                   </h3>
-                  <p className="font-sans text-[13px] leading-[20px] text-[var(--ink-secondary)]">
+                  <p className="font-sans text-[14px] leading-[22px] text-[var(--ink-secondary)]">
                     {card.description}
                   </p>
                 </article>
@@ -283,22 +312,22 @@ export function LandingPage() {
           </motion.div>
         </section>
 
-        {/* Section 4: Blind Admin Visual Architecture */}
+        {/* Section 4: Blind Admin Visual Architecture (Full Deep Navy Climax) */}
         <section
           id="blind-admin"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-paper)]"
+          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--brand-navy)] text-[var(--ink-inverse)]"
         >
           <motion.div
             {...revealProps}
-            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-10 lg:py-14"
+            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-12 lg:py-16"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-5 flex flex-col gap-5">
-                <h2 className="font-serif text-[28px] sm:text-[34px] lg:text-[36px] leading-[1.22] text-[var(--ink-primary)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+              <div className="lg:col-span-5 flex flex-col gap-7">
+                <h2 className="font-serif text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.18] tracking-[-0.015em] text-[var(--ink-inverse)]">
                   Bahkan admin sistem tidak bisa membuka dokumenmu.
                 </h2>
 
-                <div className="lg:hidden bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[24px] p-3 flex items-center justify-center">
+                <div className="lg:hidden bg-[var(--bg-surface)] rounded-[24px] p-4 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.28)] flex items-center justify-center">
                   <img
                     src={illustBlindAdmin}
                     alt="Diagram arsitektur Blind Admin yang memisahkan brankas terenkripsi pemilik dari konsol admin"
@@ -308,18 +337,18 @@ export function LandingPage() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3.5">
                   {ROLE_ROWS.map((row) => (
                     <div
                       key={row.role}
-                      className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[14px] px-4 py-3 flex items-center gap-3.5"
+                      className="bg-white/[0.06] border border-white/[0.14] rounded-[16px] px-5 py-4 flex items-center gap-4"
                     >
                       <span
                         className={`shrink-0 w-[96px] sm:w-[104px] h-[28px] rounded-full inline-flex items-center justify-center font-sans text-[12px] font-semibold ${row.pillClass}`}
                       >
                         {row.role}
                       </span>
-                      <p className="font-sans text-[13px] leading-[19px] text-[var(--ink-secondary)]">
+                      <p className="font-sans text-[14px] leading-[21px] text-[#e2e8f0]">
                         {row.description}
                       </p>
                     </div>
@@ -327,7 +356,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="hidden lg:flex lg:col-span-7 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[24px] p-3 items-center justify-center">
+              <div className="hidden lg:flex lg:col-span-7 bg-[var(--bg-surface)] rounded-[28px] p-6 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.28)] items-center justify-center">
                 <img
                   src={illustBlindAdmin}
                   alt="Diagram arsitektur Blind Admin yang memisahkan brankas terenkripsi pemilik dari konsol admin"
@@ -340,18 +369,18 @@ export function LandingPage() {
           </motion.div>
         </section>
 
-        {/* Section 5: Final CTA Banner & Compact Footer */}
+        {/* Section 5: Final CTA Banner & Compact Footer (Natural Compact Height) */}
         <section
           id="mulai"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-paper)] border-t border-[var(--border-hairline)]"
+          className="snap-end bg-[var(--bg-paper)] border-t border-[var(--border-hairline)]"
         >
           <motion.div
             {...revealProps}
-            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-10 lg:py-14 flex flex-col gap-10"
+            className="max-w-[1296px] mx-auto w-full px-4 sm:px-6 lg:px-16 py-12 lg:pt-[72px] lg:pb-12 flex flex-col gap-12"
           >
-            <div className="bg-[var(--brand-navy)] rounded-[24px] px-6 py-7 sm:px-10 sm:py-8 lg:pl-11 lg:pr-10 flex flex-col-reverse lg:flex-row items-center justify-between gap-6">
-              <div className="flex flex-col items-center lg:items-start gap-4 text-center lg:text-left">
-                <h2 className="font-serif text-[26px] sm:text-[32px] leading-[1.25] text-[var(--ink-inverse)]">
+            <div className="bg-[var(--brand-navy)] rounded-[28px] px-6 py-8 sm:px-12 sm:py-10 lg:pl-14 lg:pr-12 flex flex-col-reverse lg:flex-row items-center justify-between gap-6">
+              <div className="flex flex-col items-center lg:items-start gap-5 text-center lg:text-left">
+                <h2 className="font-serif text-[28px] sm:text-[36px] leading-[1.22] tracking-[-0.015em] text-[var(--ink-inverse)]">
                   Siap berbagi e-KTP dengan kendali penuh?
                 </h2>
                 <ButtonLink to="/studio" variant="primary" className="w-full sm:w-auto">
@@ -368,37 +397,11 @@ export function LandingPage() {
               />
             </div>
 
-            <footer className="border-t border-[var(--border-hairline)] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <footer className="border-t border-[var(--border-hairline)] pt-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <BrandLogo to="/" />
-              <nav
-                aria-label="Tautan footer"
-                className="flex flex-wrap items-center gap-x-7 gap-y-1 font-sans text-[13px] font-medium text-[var(--ink-secondary)]"
-              >
-                <Link
-                  to="/studio"
-                  className="min-h-[44px] inline-flex items-center hover:text-[var(--ink-primary)] transition-colors"
-                >
-                  Protection Studio
-                </Link>
-                <Link
-                  to="/dashboard"
-                  className="min-h-[44px] inline-flex items-center hover:text-[var(--ink-primary)] transition-colors"
-                >
-                  Dashboard Owner
-                </Link>
-                <Link
-                  to="/tracer"
-                  className="min-h-[44px] inline-flex items-center hover:text-[var(--ink-primary)] transition-colors"
-                >
-                  Leak Tracer
-                </Link>
-                <Link
-                  to="/login"
-                  className="min-h-[44px] inline-flex items-center hover:text-[var(--ink-primary)] transition-colors"
-                >
-                  Masuk Akun Demo
-                </Link>
-              </nav>
+              <p className="font-sans text-[13px] leading-[18px] text-[var(--ink-muted)]">
+                © 2026 TandaJaga. Seluruh hak cipta dilindungi.
+              </p>
             </footer>
           </motion.div>
         </section>
@@ -406,4 +409,3 @@ export function LandingPage() {
     </div>
   );
 }
-

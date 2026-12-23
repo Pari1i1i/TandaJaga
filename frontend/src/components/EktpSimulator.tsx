@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
+import { useReducedMotion } from "framer-motion";
+import { Pause, Play } from "lucide-react";
 import ektpPhotoAvatar from "../assets/figma/ektp-photo-avatar.svg";
 import ektpSignature from "../assets/figma/ektp-signature.svg";
 import mascotJagaIdle from "../assets/figma/mascot-jaga-idle.svg";
@@ -6,6 +14,10 @@ import sliderArrows from "../assets/figma/slider-arrows.svg";
 
 const CARD_BASE_WIDTH = 444;
 const CARD_BASE_HEIGHT = 280;
+const SWEEP_MID = 50;
+const SWEEP_AMPLITUDE = 42; // 8% to 92%
+const SWEEP_PERIOD_MS = 9000; // ~4.5s end-to-end
+const RESUME_IDLE_MS = 3500;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -136,10 +148,23 @@ function DummyEktpCard({ protectedMode }: { protectedMode: boolean }) {
 }
 
 export function EktpSimulator() {
-  const [splitPercent, setSplitPercent] = useState<number>(50);
+  const prefersReducedMotion = useReducedMotion();
+  const [splitPercent, setSplitPercent] = useState<number>(SWEEP_MID);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isAutoPaused, setIsAutoPaused] = useState<boolean>(Boolean(prefersReducedMotion));
   const [stageWidth, setStageWidth] = useState<number>(CARD_BASE_WIDTH);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const splitRef = useRef<number>(SWEEP_MID);
+  const phaseRef = useRef<number>(0);
+  const isInteractingRef = useRef<boolean>(false);
+  const resumeTimerRef = useRef<number | null>(null);
+
+  const setSplit = (next: number) => {
+    const clamped = clamp(next, 0, 100);
+    splitRef.current = clamped;
+    setSplitPercent(clamped);
+  };
 
   useEffect(() => {
     const el = stageRef.current;
@@ -164,16 +189,75 @@ export function EktpSimulator() {
     return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
+  // Slow continuous end-to-end auto-sweep (8% <-> 92%) with seamless user override
+  useEffect(() => {
+    if (prefersReducedMotion || isAutoPaused || typeof window === "undefined") {
+      return;
+    }
+
+    let rafId = 0;
+    let lastTime: number | null = null;
+    const omega = (2 * Math.PI) / SWEEP_PERIOD_MS;
+
+    const tick = (now: number) => {
+      if (lastTime !== null && !isInteractingRef.current) {
+        const dt = Math.min(now - lastTime, 64);
+        phaseRef.current = (phaseRef.current + dt * omega) % (2 * Math.PI);
+        const nextSplit = SWEEP_MID + SWEEP_AMPLITUDE * Math.sin(phaseRef.current);
+        splitRef.current = nextSplit;
+        setSplitPercent(nextSplit);
+      }
+      lastTime = now;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [prefersReducedMotion, isAutoPaused]);
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const pauseForManualControl = () => {
+    isInteractingRef.current = true;
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  };
+
+  const scheduleAutoResume = () => {
+    if (prefersReducedMotion || isAutoPaused) return;
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      // Sync phase to the exact resting split so resume has zero jump
+      const normalized = clamp((splitRef.current - SWEEP_MID) / SWEEP_AMPLITUDE, -1, 1);
+      phaseRef.current = Math.asin(normalized);
+      isInteractingRef.current = false;
+      resumeTimerRef.current = null;
+    }, RESUME_IDLE_MS);
+  };
+
   const updateFromClientX = (clientX: number) => {
     const el = stageRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const pct = clamp(((clientX - rect.left) / rect.width) * 100, 0, 100);
-    setSplitPercent(pct);
+    setSplit(((clientX - rect.left) / rect.width) * 100);
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    pauseForManualControl();
     setIsDragging(true);
     if (e.currentTarget.setPointerCapture) {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -188,15 +272,56 @@ export function EktpSimulator() {
 
   const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
     setIsDragging(false);
-    if (e.currentTarget.releasePointerCapture && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+    if (
+      e.currentTarget.releasePointerCapture &&
+      e.currentTarget.hasPointerCapture?.(e.pointerId)
+    ) {
       e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    scheduleAutoResume();
+  };
+
+  const handleSliderKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    let next: number | null = null;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      next = splitRef.current - 5;
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      next = splitRef.current + 5;
+    } else if (e.key === "PageDown") {
+      next = splitRef.current - 15;
+    } else if (e.key === "PageUp") {
+      next = splitRef.current + 15;
+    } else if (e.key === "Home") {
+      next = 0;
+    } else if (e.key === "End") {
+      next = 100;
+    }
+
+    if (next !== null) {
+      e.preventDefault();
+      pauseForManualControl();
+      setSplit(next);
+      scheduleAutoResume();
     }
   };
 
+  const handleToggleAutoSweep = () => {
+    setIsAutoPaused((prev) => {
+      const nextPaused = !prev;
+      if (!nextPaused) {
+        const normalized = clamp((splitRef.current - SWEEP_MID) / SWEEP_AMPLITUDE, -1, 1);
+        phaseRef.current = Math.asin(normalized);
+        isInteractingRef.current = false;
+      }
+      return nextPaused;
+    });
+  };
+
   const scale = clamp(stageWidth / CARD_BASE_WIDTH, 0.5, 1);
+  const roundedSplit = Math.round(splitPercent);
 
   return (
-    <div className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[16px] shadow-[var(--shadow-popover)] p-4 sm:p-[22px] flex flex-col gap-4">
+    <div className="w-full max-w-[604px] lg:ml-auto bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[0_20px_48px_-12px_rgba(19,35,58,0.12)] p-5 sm:p-7 flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-[10px]">
           <img
@@ -211,9 +336,31 @@ export function EktpSimulator() {
             Simulator Proteksi e-KTP
           </p>
         </div>
+
+        {!prefersReducedMotion && (
+          <button
+            type="button"
+            onClick={handleToggleAutoSweep}
+            aria-pressed={isAutoPaused}
+            aria-label={
+              isAutoPaused
+                ? "Putar gerak otomatis simulator"
+                : "Jeda gerak otomatis simulator"
+            }
+            title={isAutoPaused ? "Putar gerak otomatis" : "Jeda gerak otomatis"}
+            className="min-h-[44px] min-w-[44px] rounded-[10px] inline-flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-muted)] transition-colors"
+          >
+            {isAutoPaused ? (
+              <Play className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Pause className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
-      <div className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] rounded-[12px] p-3 sm:p-5 flex flex-col gap-3 select-none">
+      <div className="relative py-2 sm:py-3 select-none">
+
         <div
           ref={stageRef}
           data-testid="ektp-simulator-stage"
@@ -251,43 +398,31 @@ export function EktpSimulator() {
           </div>
 
           <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Geser perbandingan e-KTP mentah dan terproteksi"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={roundedSplit}
+            aria-valuetext={`${roundedSplit}% foto mentah`}
+            onKeyDown={handleSliderKeyDown}
+            onFocus={pauseForManualControl}
+            onBlur={scheduleAutoResume}
             style={{ left: `${splitPercent}%` }}
-            aria-hidden="true"
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[40px] h-[40px] rounded-full bg-[var(--accent-yellow)] border-2 border-[var(--brand-navy)] shadow-[var(--shadow-popover)] flex items-center justify-center pointer-events-none"
+            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[44px] h-[44px] rounded-full bg-[var(--accent-yellow)] border-2 border-[var(--brand-navy)] shadow-[var(--shadow-popover)] flex items-center justify-center cursor-ew-resize transition-transform hover:scale-105"
           >
             <img
               src={sliderArrows}
               alt=""
+              aria-hidden="true"
               width={18}
               height={18}
               draggable={false}
-              className="w-[18px] h-[18px] block"
+              className="w-[18px] h-[18px] block pointer-events-none"
             />
           </div>
-        </div>
-
-        <div className="pt-1 flex flex-col gap-1">
-          <div className="flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
-            <label htmlFor="ektp-split-range" className="font-medium">
-              Geser untuk bandingkan foto mentah dan hasil proteksi
-            </label>
-            <span className="font-mono text-[12px] text-[var(--ink-primary)]">
-              {Math.round(splitPercent)}%
-            </span>
-          </div>
-          <input
-            id="ektp-split-range"
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(splitPercent)}
-            onChange={(e) => setSplitPercent(Number(e.target.value))}
-            aria-label="Geser perbandingan e-KTP mentah dan terproteksi"
-            className="w-full min-h-[44px] accent-[var(--brand-navy)] cursor-pointer"
-          />
         </div>
       </div>
     </div>
   );
 }
-
