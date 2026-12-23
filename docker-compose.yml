@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tandajaga-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tandajaga}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tandajaga_dev_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-tandajaga}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-tandajaga} -d $${POSTGRES_DB:-tandajaga}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

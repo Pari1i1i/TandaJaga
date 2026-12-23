@@ -1,0 +1,96 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	_ "github.com/stellaray/tandajaga/backend/docs"
+	"github.com/stellaray/tandajaga/backend/internal/config"
+	"github.com/stellaray/tandajaga/backend/internal/database"
+	"github.com/stellaray/tandajaga/backend/internal/httpapi"
+)
+
+// @title TandaJaga API
+// @version 1.0
+// @description REST API proteksi dokumen identitas TandaJaga (Dual-Mode, Zero-Retention, Blind Admin, Leak Tracer).
+// @BasePath /api/v1
+// @securityDefinitions.apikey CookieAuth
+// @in header
+// @name Cookie
+// @description Session cookie HttpOnly (contoh: tandajaga_session=<token>)
+// @securityDefinitions.apikey CSRFToken
+// @in header
+// @name X-CSRF-Token
+// @description CSRF token pendamping sesi aktif untuk metode POST, PATCH, dan DELETE
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("load config: %v", err)
+	}
+
+	if err := os.MkdirAll(cfg.VaultDir, 0o700); err != nil {
+		log.Fatalf("create vault dir: %v", err)
+	}
+
+	startupCtx, cancelStartup := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancelStartup()
+
+	pool, err := database.Connect(startupCtx, cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("connect database: %v", err)
+	}
+	defer pool.Close()
+
+	if err := database.RunMigrations(startupCtx, pool); err != nil {
+		log.Fatalf("run migrations: %v", err)
+	}
+	if cfg.SeedDemo {
+		if err := database.SeedDemoData(startupCtx, pool, cfg.MasterKEK); err != nil {
+			log.Fatalf("seed demo data: %v", err)
+		}
+	}
+
+	router := httpapi.NewRouter(httpapi.Dependencies{
+		DB:             pool,
+		FrontendOrigin: cfg.FrontendOrigin,
+	})
+
+	srv := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		log.Printf("TandaJaga API listening on http://localhost:%s (Swagger: http://localhost:%s/swagger/index.html)", cfg.Port, cfg.Port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+	}()
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	select {
+	case sig := <-sigCh:
+		log.Printf("received signal %s, shutting down...", sig)
+	case err := <-errCh:
+		log.Fatalf("server error: %v", err)
+	}
+
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelShutdown()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("graceful shutdown error: %v", err)
+	}
+}

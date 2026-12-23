@@ -1,0 +1,9 @@
+.env
+.env.local
+backend/bin/
+backend/data/
+*.test
+*.out
+.idea/
+.vscode/
+.DS_Store

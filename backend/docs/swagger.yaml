@@ -1,0 +1,50 @@
+basePath: /api/v1
+definitions:
+  httpapi.HealthResponse:
+    properties:
+      database:
+        example: up
+        type: string
+      service:
+        example: tandajaga-api
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+info:
+  contact: {}
+  description: REST API proteksi dokumen identitas TandaJaga (Dual-Mode, Zero-Retention,
+    Blind Admin, Leak Tracer).
+  title: TandaJaga API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      description: Memeriksa kesiapan layanan API TandaJaga dan konektivitas PostgreSQL.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.HealthResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.HealthResponse'
+      summary: Cek status server dan database
+      tags:
+      - Health
+securityDefinitions:
+  CSRFToken:
+    description: CSRF token pendamping sesi aktif untuk metode POST, PATCH, dan DELETE
+    in: header
+    name: X-CSRF-Token
+    type: apiKey
+  CookieAuth:
+    description: 'Session cookie HttpOnly (contoh: tandajaga_session=<token>)'
+    in: header
+    name: Cookie
+    type: apiKey
+swagger: "2.0"
