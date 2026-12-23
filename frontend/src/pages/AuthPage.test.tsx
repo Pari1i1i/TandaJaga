@@ -38,7 +38,7 @@ describe("AuthPage", () => {
     fetchMock.mockReset();
   });
 
-  it("fills demo owner credentials and redirects to /dashboard on login", async () => {
+  it("logs in owner and redirects to /dashboard on login", async () => {
     const user = userEvent.setup();
 
     fetchMock
@@ -64,8 +64,8 @@ describe("AuthPage", () => {
       expect(screen.getByRole("heading", { name: "Masuk ke TandaJaga" })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: "Isi Demo Owner" }));
-    expect(screen.getByLabelText("Alamat Email")).toHaveValue("owner@tandajaga.demo");
+    await user.type(screen.getByLabelText("Alamat Email"), "owner@tandajaga.demo");
+    await user.type(screen.getByLabelText("Kata Sandi"), "DemoOwner#2026");
 
     await user.click(screen.getByRole("button", { name: "Masuk ke Dashboard" }));
 
@@ -75,7 +75,7 @@ describe("AuthPage", () => {
     expect(screen.getAllByText("Fachri Hidayat").length).toBeGreaterThan(0);
   });
 
-  it("fills demo blind admin credentials and redirects to /admin on login", async () => {
+  it("logs in blind admin and redirects to /admin on login", async () => {
     const user = userEvent.setup();
 
     fetchMock
@@ -98,10 +98,11 @@ describe("AuthPage", () => {
     renderAt("/login");
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Isi Demo Blind Admin" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Alamat Email")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: "Isi Demo Blind Admin" }));
+    await user.type(screen.getByLabelText("Alamat Email"), "admin@tandajaga.demo");
+    await user.type(screen.getByLabelText("Kata Sandi"), "DemoAdmin#2026");
     await user.click(screen.getByRole("button", { name: "Masuk ke Dashboard" }));
 
     await waitFor(() => {

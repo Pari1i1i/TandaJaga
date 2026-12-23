@@ -49,12 +49,6 @@ export function AuthPage({ mode }: AuthPageProps) {
     setFieldErrors({});
   };
 
-  const handleQuickFill = (demoEmail: string, demoPassword: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    clearErrors();
-  };
-
   const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     clearErrors();
@@ -181,11 +175,10 @@ export function AuthPage({ mode }: AuthPageProps) {
               to="/login"
               aria-current={isLogin ? "page" : undefined}
               onClick={clearErrors}
-              className={`min-h-[40px] rounded-[6px] inline-flex items-center justify-center font-sans text-[14px] transition-colors ${
-                isLogin
+              className={`min-h-[40px] rounded-[6px] inline-flex items-center justify-center font-sans text-[14px] transition-colors ${isLogin
                   ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] font-semibold shadow-sm"
                   : "text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
-              }`}
+                }`}
             >
               Masuk
             </Link>
@@ -193,11 +186,10 @@ export function AuthPage({ mode }: AuthPageProps) {
               to="/register"
               aria-current={!isLogin ? "page" : undefined}
               onClick={clearErrors}
-              className={`min-h-[40px] rounded-[6px] inline-flex items-center justify-center font-sans text-[14px] transition-colors ${
-                !isLogin
+              className={`min-h-[40px] rounded-[6px] inline-flex items-center justify-center font-sans text-[14px] transition-colors ${!isLogin
                   ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] font-semibold shadow-sm"
                   : "text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
-              }`}
+                }`}
             >
               Daftar Akun
             </Link>
@@ -225,7 +217,6 @@ export function AuthPage({ mode }: AuthPageProps) {
           )}
 
           {isLogin ? (
-            <>
               <form onSubmit={(e) => void handleLoginSubmit(e)} noValidate className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label
@@ -288,40 +279,6 @@ export function AuthPage({ mode }: AuthPageProps) {
                   {isSubmitting ? "Memproses masuk..." : "Masuk ke Dashboard"}
                 </Button>
               </form>
-
-              <div className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] rounded-[10px] p-3.5 flex flex-col gap-2.5">
-                <div className="flex flex-col gap-0.5">
-                  <p className="font-sans text-[12px] font-semibold text-[var(--ink-primary)]">
-                    Akses Cepat Akun Demo
-                  </p>
-                  <p className="font-sans text-[12px] leading-[17px] text-[var(--ink-muted)]">
-                    Owner diarahkan ke Dashboard, Blind Admin diarahkan ke Konsol Admin.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() =>
-                      handleQuickFill("owner@tandajaga.demo", "DemoOwner#2026")
-                    }
-                    className="w-full px-3 text-[13px]"
-                  >
-                    Isi Demo Owner
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() =>
-                      handleQuickFill("admin@tandajaga.demo", "DemoAdmin#2026")
-                    }
-                    className="w-full px-3 text-[13px]"
-                  >
-                    Isi Demo Blind Admin
-                  </Button>
-                </div>
-              </div>
-            </>
           ) : (
             <form onSubmit={(e) => void handleRegisterSubmit(e)} noValidate className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
@@ -341,11 +298,10 @@ export function AuthPage({ mode }: AuthPageProps) {
                   placeholder="Nama lengkap kamu"
                   aria-invalid={Boolean(fieldErrors.fullName)}
                   aria-describedby={fieldErrors.fullName ? "register-name-error" : undefined}
-                  className={`min-h-[44px] w-full rounded-[10px] bg-[var(--bg-surface)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none ${
-                    fieldErrors.fullName
+                  className={`min-h-[44px] w-full rounded-[10px] bg-[var(--bg-surface)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none ${fieldErrors.fullName
                       ? "border-[1.5px] border-[var(--sem-red)]"
                       : "border border-[var(--border-hairline)] focus:border-[var(--sem-blue)] focus:border-2"
-                  }`}
+                    }`}
                 />
                 {fieldErrors.fullName && (
                   <p
@@ -375,11 +331,10 @@ export function AuthPage({ mode }: AuthPageProps) {
                   placeholder="nama@contoh.id"
                   aria-invalid={Boolean(fieldErrors.email)}
                   aria-describedby={fieldErrors.email ? "register-email-error" : undefined}
-                  className={`min-h-[44px] w-full rounded-[10px] bg-[var(--bg-surface)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none ${
-                    fieldErrors.email
+                  className={`min-h-[44px] w-full rounded-[10px] bg-[var(--bg-surface)] px-3.5 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none ${fieldErrors.email
                       ? "border-[1.5px] border-[var(--sem-red)]"
                       : "border border-[var(--border-hairline)] focus:border-[var(--sem-blue)] focus:border-2"
-                  }`}
+                    }`}
                 />
                 {fieldErrors.email && (
                   <p
@@ -412,11 +367,10 @@ export function AuthPage({ mode }: AuthPageProps) {
                     aria-describedby={
                       fieldErrors.password ? "register-password-error" : undefined
                     }
-                    className={`min-h-[44px] w-full rounded-[10px] bg-[var(--bg-surface)] pl-3.5 pr-12 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none ${
-                      fieldErrors.password
+                    className={`min-h-[44px] w-full rounded-[10px] bg-[var(--bg-surface)] pl-3.5 pr-12 text-[16px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none ${fieldErrors.password
                         ? "border-[1.5px] border-[var(--sem-red)]"
                         : "border border-[var(--border-hairline)] focus:border-[var(--sem-blue)] focus:border-2"
-                    }`}
+                      }`}
                   />
                   <button
                     type="button"

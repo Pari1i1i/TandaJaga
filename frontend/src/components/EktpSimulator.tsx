@@ -214,27 +214,6 @@ export function EktpSimulator() {
       </div>
 
       <div className="bg-[var(--bg-paper)] border border-[var(--border-hairline)] rounded-[12px] p-3 sm:p-5 flex flex-col gap-3 select-none">
-        <div className="flex items-center justify-between gap-2 text-[11px] leading-[16px]">
-          <span
-            className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors ${
-              splitPercent > 50
-                ? "bg-[var(--bg-muted)] text-[var(--ink-primary)]"
-                : "bg-[var(--bg-muted)]/60 text-[var(--ink-secondary)]"
-            }`}
-          >
-            Mentah · EXIF GPS
-          </span>
-          <span
-            className={`px-2.5 py-1 rounded-[6px] font-semibold transition-colors ${
-              splitPercent <= 50
-                ? "bg-[var(--sem-green-tint)] text-[var(--sem-green)]"
-                : "bg-[var(--sem-green-tint)]/70 text-[var(--sem-green)]"
-            }`}
-          >
-            Terproteksi · EXIF Bersih
-          </span>
-        </div>
-
         <div
           ref={stageRef}
           data-testid="ektp-simulator-stage"
