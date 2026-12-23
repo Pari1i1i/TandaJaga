@@ -1,5 +1,57 @@
 basePath: /api/v1
 definitions:
+  auth.AuthResponse:
+    properties:
+      csrf_token:
+        example: 9f86d081884c7d659a2feaa0c55ad015
+        type: string
+      user:
+        $ref: '#/definitions/auth.UserProfile'
+    type: object
+  auth.LoginRequest:
+    properties:
+      email:
+        example: owner@tandajaga.demo
+        type: string
+      password:
+        example: DemoOwner#2026
+        type: string
+    type: object
+  auth.LogoutResponse:
+    properties:
+      status:
+        example: logged_out
+        type: string
+    type: object
+  auth.RegisterRequest:
+    properties:
+      email:
+        example: alya@example.com
+        type: string
+      full_name:
+        example: Alya Rahma
+        type: string
+      password:
+        example: Password#123
+        type: string
+    type: object
+  auth.UserProfile:
+    properties:
+      created_at:
+        type: string
+      email:
+        example: owner@tandajaga.demo
+        type: string
+      full_name:
+        example: Fachri Hidayat
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      role:
+        example: owner
+        type: string
+    type: object
   httpapi.HealthResponse:
     properties:
       database:
@@ -19,6 +71,135 @@ info:
   title: TandaJaga API
   version: "1.0"
 paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Memverifikasi kredensial Owner atau Security Admin (Argon2id),
+        menerbitkan cookie sesi HttpOnly, dan mengembalikan CSRF token.
+      parameters:
+      - description: Kredensial masuk
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Masuk ke akun TandaJaga
+      tags:
+      - Auth
+  /auth/logout:
+    post:
+      description: Mencabut sesi aktif di PostgreSQL dan menghapus cookie sesi browser.
+        Membutuhkan header X-CSRF-Token.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.LogoutResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      - CSRFToken: []
+      summary: Keluar dari sesi aktif
+      tags:
+      - Auth
+  /auth/me:
+    get:
+      description: Mengembalikan identitas pengguna yang sedang masuk, peran akses,
+        dan CSRF token sesi aktif.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.AuthResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Ambil profil pengguna aktif
+      tags:
+      - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Mendaftarkan akun Owner baru, menerbitkan cookie sesi HttpOnly,
+        dan langsung mengembalikan profil serta CSRF token.
+      parameters:
+      - description: Data pendaftaran akun
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/auth.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Daftar akun pemilik dokumen baru
+      tags:
+      - Auth
   /health:
     get:
       description: Memeriksa kesiapan layanan API TandaJaga dan konektivitas PostgreSQL.

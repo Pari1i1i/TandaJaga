@@ -100,7 +100,16 @@ func TestSwaggerUIAndSpecAreServedWithSecurityDefinitions(t *testing.T) {
 	}
 
 	raw := docRec.Body.String()
-	for _, mustContain := range []string{`"/health"`, `"CookieAuth"`, `"CSRFToken"`, `"X-CSRF-Token"`} {
+	for _, mustContain := range []string{
+		`"/health"`,
+		`"/auth/register"`,
+		`"/auth/login"`,
+		`"/auth/logout"`,
+		`"/auth/me"`,
+		`"CookieAuth"`,
+		`"CSRFToken"`,
+		`"X-CSRF-Token"`,
+	} {
 		if !strings.Contains(raw, mustContain) {
 			t.Fatalf("expected swagger doc.json to contain %s, got: %s", mustContain, raw)
 		}

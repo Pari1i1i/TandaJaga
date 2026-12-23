@@ -14,6 +14,8 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/config"
 	"github.com/stellaray/tandajaga/backend/internal/database"
 	"github.com/stellaray/tandajaga/backend/internal/httpapi"
+	"github.com/stellaray/tandajaga/backend/internal/middleware"
+	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
 )
 
 // @title TandaJaga API
@@ -56,9 +58,17 @@ func main() {
 		}
 	}
 
+	authRepo := auth.NewRepository(pool)
+	authSvc := auth.NewService(authRepo)
+	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure)
+	authLimiter := middleware.NewRateLimiter(20, time.Minute)
+
 	router := httpapi.NewRouter(httpapi.Dependencies{
 		DB:             pool,
 		FrontendOrigin: cfg.FrontendOrigin,
+		AuthHandler:    authHandler,
+		SessionStore:   authRepo,
+		AuthRateLimit:  authLimiter,
 	})
 
 	srv := &http.Server{

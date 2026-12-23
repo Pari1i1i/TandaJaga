@@ -4,22 +4,27 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/stellaray/tandajaga/backend/internal/middleware"
+	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 type Dependencies struct {
 	DB             DBPinger
 	FrontendOrigin string
+	AuthHandler    *auth.Handler
+	SessionStore   middleware.SessionLookup
+	AuthRateLimit  *middleware.RateLimiter
 }
 
 func NewRouter(deps Dependencies) http.Handler {
 	r := chi.NewRouter()
 
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.Recoverer)
+	r.Use(chiMiddleware.RequestID)
+	r.Use(chiMiddleware.RealIP)
+	r.Use(chiMiddleware.Recoverer)
 
 	origin := deps.FrontendOrigin
 	if origin == "" {
@@ -40,6 +45,26 @@ func NewRouter(deps Dependencies) http.Handler {
 
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/health", handleHealth(deps.DB))
+
+		if deps.AuthHandler != nil {
+			api.Route("/auth", func(ar chi.Router) {
+				ar.Group(func(pub chi.Router) {
+					if deps.AuthRateLimit != nil {
+						pub.Use(deps.AuthRateLimit.Middleware)
+					}
+					pub.Post("/register", deps.AuthHandler.HandleRegister)
+					pub.Post("/login", deps.AuthHandler.HandleLogin)
+				})
+
+				if deps.SessionStore != nil {
+					ar.Group(func(prot chi.Router) {
+						prot.Use(middleware.RequireAuth(deps.SessionStore))
+						prot.Get("/me", deps.AuthHandler.HandleMe)
+						prot.Post("/logout", deps.AuthHandler.HandleLogout)
+					})
+				}
+			})
+		}
 	})
 
 	return r
