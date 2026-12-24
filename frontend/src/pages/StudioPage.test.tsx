@@ -143,7 +143,36 @@ describe("StudioPage", () => {
       canvas,
       new MouseEvent("pointerup", { bubbles: true, clientX: 200, clientY: 150 }),
     );
+    const box = screen.getByTestId("redaction-box-0");
+    expect(box).toBeInTheDocument();
+    expect(box.style.left).toBe("10%");
+
+    // Drag existing redaction box to a new position
+    fireEvent(
+      box,
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 100 }),
+    );
+    fireEvent(
+      canvas,
+      new MouseEvent("pointermove", { bubbles: true, clientX: 150, clientY: 130 }),
+    );
+    fireEvent(
+      canvas,
+      new MouseEvent("pointerup", { bubbles: true, clientX: 150, clientY: 130 }),
+    );
+    expect(screen.getByTestId("redaction-box-0").style.left).toBe("20%");
+
+    // Deleting a redaction box requires confirmation dialog
+    await user.click(screen.getByRole("button", { name: /Hapus Area Sensor #1/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Batal" }));
     expect(screen.getByTestId("redaction-box-0")).toBeInTheDocument();
+
+    // Validation warning renders inside the form card
+    await user.click(screen.getByRole("button", { name: "Buat Tautan" }));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Nama penerima minimal 2 karakter.");
+    expect(alert.closest("form")).not.toBeNull();
 
     await user.type(screen.getByLabelText("Nama Penerima"), "HRD PT Nusantara");
     await user.type(screen.getByLabelText("Keperluan Pengiriman"), "Lamaran Kerja");
@@ -162,7 +191,7 @@ describe("StudioPage", () => {
     });
   });
 
-  it("exports a Zero-Retention JPEG in Protected Export mode and displays SHA-256", async () => {
+  it("exports a Zero-Retention JPEG in Protected Export mode and confirms logout", async () => {
     const user = userEvent.setup();
 
     fetchMock
@@ -195,9 +224,12 @@ describe("StudioPage", () => {
       expect(screen.getByRole("tab", { name: "Protected Export" })).toBeInTheDocument();
     });
 
+    expect(screen.queryByText(/Bersih dari metadata EXIF/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/EXIF terdeteksi/i)).not.toBeInTheDocument();
+
     await user.click(screen.getByRole("tab", { name: "Protected Export" }));
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-    expect(screen.getByText("Tanpa Simpan di Server")).toBeInTheDocument();
+    expect(screen.queryByText("Tanpa Simpan di Server")).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Nama Penerima / Formulir"), "Panitia Beasiswa");
     await user.type(screen.getByLabelText("Keperluan Pengiriman"), "Pendaftaran");
@@ -207,5 +239,11 @@ describe("StudioPage", () => {
       expect(screen.getByText("TJ-5N9P-4Q2K")).toBeInTheDocument();
       expect(screen.getByText(/9f4c81b04c2b7e1d5f88a90211c3d4e5/)).toBeInTheDocument();
     });
+
+    // Clicking Keluar opens confirmation dialog before logging out
+    await user.click(screen.getByRole("button", { name: "Keluar" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Keluar dari akun?");
+    await user.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { BrandLogo } from "./BrandLogo";
 import { Button } from "./Button";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const OWNER_NAV = [
   { to: "/studio", label: "Protection Studio" },
@@ -16,6 +17,7 @@ export function AppNavbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const isAdmin = user?.role === "security_admin";
@@ -31,11 +33,16 @@ export function AppNavbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
+  const requestLogout = () => {
+    setMenuOpen(false);
+    setConfirmLogoutOpen(true);
+  };
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
-    setMenuOpen(false);
     try {
       await logout();
+      setConfirmLogoutOpen(false);
       navigate("/login", { replace: true });
     } finally {
       setIsLoggingOut(false);
@@ -105,7 +112,7 @@ export function AppNavbar() {
           <Button
             variant="secondary"
             disabled={isLoggingOut}
-            onClick={() => void handleLogout()}
+            onClick={requestLogout}
             className="px-3.5"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
@@ -183,7 +190,7 @@ export function AppNavbar() {
           <Button
             variant="secondary"
             disabled={isLoggingOut}
-            onClick={() => void handleLogout()}
+            onClick={requestLogout}
             className="w-full mt-1"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
@@ -191,6 +198,17 @@ export function AppNavbar() {
           </Button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmLogoutOpen}
+        title="Keluar dari akun?"
+        description="Sesi aktif kamu akan diakhiri dan kamu perlu masuk kembali untuk mengakses ruang kerja."
+        confirmLabel={isLoggingOut ? "Keluar..." : "Ya, Keluar"}
+        tone="danger"
+        isLoading={isLoggingOut}
+        onConfirm={() => void handleLogout()}
+        onCancel={() => setConfirmLogoutOpen(false)}
+      />
     </header>
   );
 }

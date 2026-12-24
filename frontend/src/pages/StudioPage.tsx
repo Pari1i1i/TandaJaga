@@ -12,7 +12,6 @@ import {
   Copy,
   Download,
   Plus,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -20,6 +19,7 @@ import mascotJagaIdle from "../assets/figma/mascot-jaga-idle.svg";
 import mascotJagaStamping from "../assets/figma/mascot-jaga-stamping.svg";
 import { AppNavbar } from "../components/AppNavbar";
 import { Button, ButtonLink } from "../components/Button";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { RedactionCanvas } from "../components/RedactionCanvas";
 import { ApiError } from "../lib/api";
 import {
@@ -49,6 +49,13 @@ interface ExportSuccessState {
   sha256Hash: string;
   filename: string;
 }
+
+type PendingConfirm =
+  | { kind: "reset_studio" }
+  | { kind: "clear_all_redactions" }
+  | { kind: "remove_redaction"; id: string; label: string }
+  | { kind: "remove_doc"; id: string; filename: string }
+  | null;
 
 const MAX_EXPORT_FILES = 5;
 
@@ -96,6 +103,7 @@ export function StudioPage() {
   const [linkResult, setLinkResult] = useState<ControlledLinkResponse | null>(null);
   const [exportResult, setExportResult] = useState<ExportSuccessState | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   const activeDoc = docs[activeDocIndex] ?? docs[0] ?? null;
 
@@ -323,21 +331,14 @@ export function StudioPage() {
           </h1>
 
           {activeDoc && !isSubmitting && (
-            <Button variant="secondary" onClick={resetStudioWorkspace}>
+            <Button
+              variant="secondary"
+              onClick={() => setPendingConfirm({ kind: "reset_studio" })}
+            >
               Ganti Dokumen
             </Button>
           )}
         </div>
-
-        {errorMessage && (
-          <div
-            role="alert"
-            className="bg-[var(--sem-red-tint)] border border-[var(--sem-red)]/30 rounded-[12px] px-4 py-3 flex items-start gap-2.5 text-[14px] text-[var(--sem-red)]"
-          >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
 
         {/* Hidden file inputs */}
         <input
@@ -429,6 +430,16 @@ export function StudioPage() {
                 </p>
               </div>
 
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="max-w-[440px] w-full bg-[var(--sem-red-tint)] border border-[var(--sem-red)]/30 rounded-[12px] px-4 py-3 flex items-start gap-2.5 text-left text-[13px] text-[var(--sem-red)]"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
               <div className="flex items-center justify-center mt-1 w-full sm:w-auto">
                 <Button
                   variant="primary"
@@ -483,7 +494,9 @@ export function StudioPage() {
                   {redactions.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setRedactions([])}
+                      onClick={() =>
+                        setPendingConfirm({ kind: "clear_all_redactions" })
+                      }
                       className="min-h-[40px] px-3 rounded-[10px] font-sans text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--sem-red)] hover:bg-[var(--sem-red-tint)]/60 transition-colors"
                     >
                       Hapus Semua Sensor ({redactions.length})
@@ -501,9 +514,19 @@ export function StudioPage() {
                   recipientName={recipientName}
                   purpose={purpose}
                   onAddBox={(box) => setRedactions((prev) => [...prev, box])}
-                  onRemoveBox={(id) =>
-                    setRedactions((prev) => prev.filter((b) => b.id !== id))
+                  onMoveBox={(id, x, y) =>
+                    setRedactions((prev) =>
+                      prev.map((b) => (b.id === id ? { ...b, x, y } : b)),
+                    )
                   }
+                  onRemoveBox={(id) => {
+                    const target = redactions.find((b) => b.id === id);
+                    setPendingConfirm({
+                      kind: "remove_redaction",
+                      id,
+                      label: target?.field_label || "Area Sensor",
+                    });
+                  }}
                 />
 
                 {/* Real EXIF Inspection Strip */}
@@ -513,14 +536,6 @@ export function StudioPage() {
                       Inspeksi Berkas ({activeDoc.inspect.width} x{" "}
                       {activeDoc.inspect.height} px ·{" "}
                       {formatFileSize(activeDoc.inspect.size_bytes)})
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[var(--sem-green-tint)] text-[var(--sem-green)] font-sans text-[12px] font-semibold">
-                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>
-                        {activeDoc.inspect.has_exif
-                          ? "EXIF terdeteksi, akan dibersihkan otomatis"
-                          : "Bersih dari metadata EXIF"}
-                      </span>
                     </span>
                   </div>
 
@@ -570,7 +585,13 @@ export function StudioPage() {
                           {docs.length > 1 && (
                             <button
                               type="button"
-                              onClick={() => handleRemoveDoc(d.id)}
+                              onClick={() =>
+                                setPendingConfirm({
+                                  kind: "remove_doc",
+                                  id: d.id,
+                                  filename: d.file.name,
+                                })
+                              }
                               aria-label={`Hapus ${d.file.name}`}
                               className="p-0.5 rounded hover:bg-black/10"
                             >
@@ -858,6 +879,16 @@ export function StudioPage() {
                     />
                   </div>
 
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="bg-[var(--sem-red-tint)] border border-[var(--sem-red)]/30 rounded-[10px] px-3.5 py-2.5 flex items-start gap-2 text-[13px] text-[var(--sem-red)]"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{errorMessage}</span>
+                    </div>
+                  )}
+
                   <Button type="submit" variant="primary" className="w-full mt-1">
                     Buat Tautan
                   </Button>
@@ -899,20 +930,15 @@ export function StudioPage() {
                     </div>
                   </div>
 
-                  <div className="bg-[var(--sem-green-tint)] border border-[#86efac] rounded-[10px] px-3.5 py-2.5 flex items-start gap-2.5">
-                    <ShieldCheck
-                      className="w-4 h-4 text-[var(--sem-green)] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-sans text-[13px] font-semibold text-[var(--sem-green)]">
-                        Tanpa Simpan di Server
-                      </span>
-                      <span className="font-sans text-[12px] leading-[17px] text-[var(--ink-secondary)]">
-                        Berkas diproses di memori lalu langsung diunduh, tidak disimpan di server.
-                      </span>
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="bg-[var(--sem-red-tint)] border border-[var(--sem-red)]/30 rounded-[10px] px-3.5 py-2.5 flex items-start gap-2 text-[13px] text-[var(--sem-red)]"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{errorMessage}</span>
                     </div>
-                  </div>
+                  )}
 
                   <Button type="submit" variant="navy" className="w-full mt-1">
                     {outputFormat === "image_jpeg" && docs.length === 1
@@ -1042,6 +1068,56 @@ export function StudioPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        title={
+          pendingConfirm?.kind === "reset_studio"
+            ? "Ganti dokumen saat ini?"
+            : pendingConfirm?.kind === "clear_all_redactions"
+              ? "Hapus semua area sensor?"
+              : pendingConfirm?.kind === "remove_redaction"
+                ? `Hapus ${pendingConfirm.label}?`
+                : pendingConfirm?.kind === "remove_doc"
+                  ? "Hapus dokumen dari daftar?"
+                  : ""
+        }
+        description={
+          pendingConfirm?.kind === "reset_studio"
+            ? "Dokumen, area sensor, dan isian formulir yang sedang dibuka akan dihapus dari kanvas."
+            : pendingConfirm?.kind === "clear_all_redactions"
+              ? `Seluruh ${redactions.length} kotak sensor pada foto ini akan dihapus.`
+              : pendingConfirm?.kind === "remove_redaction"
+                ? "Kotak sensor ini akan dihapus dari pratinjau dokumen."
+                : pendingConfirm?.kind === "remove_doc"
+                  ? `Berkas ${pendingConfirm.filename} akan dihapus dari daftar PDF gabungan.`
+                  : ""
+        }
+        confirmLabel={
+          pendingConfirm?.kind === "reset_studio"
+            ? "Ya, Ganti"
+            : pendingConfirm?.kind === "clear_all_redactions"
+              ? "Ya, Hapus Semua"
+              : "Ya, Hapus"
+        }
+        tone="danger"
+        onConfirm={() => {
+          if (!pendingConfirm) return;
+          if (pendingConfirm.kind === "reset_studio") {
+            resetStudioWorkspace();
+          } else if (pendingConfirm.kind === "clear_all_redactions") {
+            setRedactions([]);
+          } else if (pendingConfirm.kind === "remove_redaction") {
+            setRedactions((prev) =>
+              prev.filter((b) => b.id !== pendingConfirm.id),
+            );
+          } else if (pendingConfirm.kind === "remove_doc") {
+            handleRemoveDoc(pendingConfirm.id);
+          }
+          setPendingConfirm(null);
+        }}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 }

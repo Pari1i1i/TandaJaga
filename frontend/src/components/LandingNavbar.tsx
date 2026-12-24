@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { BrandLogo } from "./BrandLogo";
 import { Button, ButtonLink } from "./Button";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const NAV_LINKS = [
   { label: "Cara Kerja", href: "#dual-mode" },
@@ -13,6 +14,8 @@ const NAV_LINKS = [
 export function LandingNavbar() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -25,9 +28,19 @@ export function LandingNavbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
-  const handleLogout = async () => {
+  const requestLogout = () => {
     setMenuOpen(false);
-    await logout();
+    setConfirmLogoutOpen(true);
+  };
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setConfirmLogoutOpen(false);
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -54,7 +67,7 @@ export function LandingNavbar() {
           {user ? (
             user.role === "security_admin" ? (
               <>
-                <Button variant="secondary" onClick={() => void handleLogout()}>
+                <Button variant="secondary" onClick={requestLogout}>
                   Keluar
                 </Button>
                 <ButtonLink to="/admin" variant="primary">
@@ -136,7 +149,7 @@ export function LandingNavbar() {
                   </ButtonLink>
                   <Button
                     variant="secondary"
-                    onClick={() => void handleLogout()}
+                    onClick={requestLogout}
                     className="w-full"
                   >
                     Keluar
@@ -185,6 +198,17 @@ export function LandingNavbar() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmLogoutOpen}
+        title="Keluar dari akun?"
+        description="Sesi aktif kamu akan diakhiri dan kamu perlu masuk kembali untuk mengakses ruang kerja."
+        confirmLabel={isLoggingOut ? "Keluar..." : "Ya, Keluar"}
+        tone="danger"
+        isLoading={isLoggingOut}
+        onConfirm={() => void handleLogout()}
+        onCancel={() => setConfirmLogoutOpen(false)}
+      />
     </header>
   );
 }

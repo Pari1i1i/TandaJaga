@@ -15,6 +15,7 @@ interface RedactionCanvasProps {
   recipientName: string;
   purpose: string;
   onAddBox: (box: RedactionBox) => void;
+  onMoveBox: (id: string, x: number, y: number) => void;
   onRemoveBox: (id: string) => void;
 }
 
@@ -23,6 +24,14 @@ interface DraftRect {
   startY: number;
   curX: number;
   curY: number;
+}
+
+interface MovingBox {
+  id: string;
+  offsetX: number;
+  offsetY: number;
+  w: number;
+  h: number;
 }
 
 function clamp01(v: number): number {
@@ -38,10 +47,12 @@ export function RedactionCanvas({
   recipientName,
   purpose,
   onAddBox,
+  onMoveBox,
   onRemoveBox,
 }: RedactionCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [draft, setDraft] = useState<DraftRect | null>(null);
+  const [moving, setMoving] = useState<MovingBox | null>(null);
 
   const getNormalizedPoint = (e: PointerEvent<HTMLDivElement>) => {
     const el = containerRef.current;
@@ -55,7 +66,9 @@ export function RedactionCanvas({
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button") || target.closest("[data-redaction-box]")) return;
     const pt = getNormalizedPoint(e);
     setDraft({ startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y });
     if (e.currentTarget.setPointerCapture) {
@@ -63,20 +76,59 @@ export function RedactionCanvas({
     }
   };
 
+  const handleBoxPointerDown = (
+    e: PointerEvent<HTMLDivElement>,
+    box: RedactionBox,
+  ) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.stopPropagation();
+    const pt = getNormalizedPoint(e);
+    setMoving({
+      id: box.id,
+      offsetX: pt.x - box.x,
+      offsetY: pt.y - box.y,
+      w: box.w,
+      h: box.h,
+    });
+    if (containerRef.current?.setPointerCapture) {
+      containerRef.current.setPointerCapture(e.pointerId);
+    }
+  };
+
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (moving) {
+      const pt = getNormalizedPoint(e);
+      const maxX = Math.max(0, 1 - moving.w);
+      const maxY = Math.max(0, 1 - moving.h);
+      const nextX = Math.min(Math.max(0, pt.x - moving.offsetX), maxX);
+      const nextY = Math.min(Math.max(0, pt.y - moving.offsetY), maxY);
+      onMoveBox(
+        moving.id,
+        Number(nextX.toFixed(4)),
+        Number(nextY.toFixed(4)),
+      );
+      return;
+    }
     if (!draft) return;
     const pt = getNormalizedPoint(e);
     setDraft((prev) => (prev ? { ...prev, curX: pt.x, curY: pt.y } : null));
   };
 
   const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (!draft) return;
     if (
       e.currentTarget.releasePointerCapture &&
       e.currentTarget.hasPointerCapture?.(e.pointerId)
     ) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+
+    if (moving) {
+      setMoving(null);
+      return;
+    }
+
+    if (!draft) return;
 
     const x = Math.min(draft.startX, draft.curX);
     const y = Math.min(draft.startY, draft.curY);
@@ -128,7 +180,10 @@ export function RedactionCanvas({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={() => setDraft(null)}
+        onPointerCancel={() => {
+          setDraft(null);
+          setMoving(null);
+        }}
         className="relative w-full max-w-[660px] rounded-[12px] overflow-hidden border border-[var(--border-hairline)] select-none touch-none cursor-crosshair bg-white"
       >
         <img
@@ -176,10 +231,13 @@ export function RedactionCanvas({
         {/* Committed Redaction Boxes */}
         {redactions.map((box, index) => {
           const isPixelate = box.style === "pixelate";
+          const isMovingThis = moving?.id === box.id;
           return (
             <div
               key={box.id}
               data-testid={`redaction-box-${index}`}
+              data-redaction-box={box.id}
+              onPointerDown={(e) => handleBoxPointerDown(e, box)}
               style={{
                 left: `${box.x * 100}%`,
                 top: `${box.y * 100}%`,
@@ -191,8 +249,8 @@ export function RedactionCanvas({
                 backgroundSize: isPixelate ? "12px 12px" : undefined,
               }}
               className={`absolute rounded-[3px] border-2 border-[var(--sem-blue)] ${
-                isPixelate ? "bg-[#475569]/95" : "bg-[#13233a]"
-              }`}
+                isMovingThis ? "cursor-grabbing" : "cursor-grab"
+              } ${isPixelate ? "bg-[#475569]/95" : "bg-[#13233a]"}`}
             >
               <div className="absolute -top-7 left-0 inline-flex items-center gap-1 rounded-[6px] bg-[var(--sem-blue)] text-white px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shadow-sm">
                 <span>
@@ -229,7 +287,7 @@ export function RedactionCanvas({
       </div>
 
       <p className="mt-3 font-sans text-[12px] text-[var(--ink-muted)] text-center">
-        Tarik langsung pada gambar untuk menambah kotak sensor permanen.
+        Tarik pada gambar untuk menambah kotak sensor, atau seret kotak yang ada untuk memindahkannya.
       </p>
     </div>
   );
