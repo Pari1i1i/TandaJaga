@@ -3,6 +3,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { AuthPage } from "./pages/AuthPage";
 import { LandingPage } from "./pages/LandingPage";
+import { StudioPage } from "./pages/StudioPage";
 import { WorkspacePlaceholderPage } from "./pages/WorkspacePlaceholderPage";
 
 export function AppRoutes() {
@@ -16,11 +17,7 @@ export function AppRoutes() {
         path="/studio"
         element={
           <ProtectedRoute allowedRoles={["owner"]}>
-            <WorkspacePlaceholderPage
-              title="Protection Studio"
-              description="Ruang kerja untuk inspeksi EXIF, sensor piksel permanen, ekspor Zero-Retention, dan pembuatan Controlled Link akan aktif setelah kontrak API Media Engine selesai."
-              nextPhase="BE-3 & FE-2"
-            />
+            <StudioPage />
           </ProtectedRoute>
         }
       />

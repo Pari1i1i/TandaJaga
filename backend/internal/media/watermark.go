@@ -70,7 +70,7 @@ func ApplyWatermark(src image.Image, opts WatermarkOptions) *image.RGBA {
 	baseSize := math.Max(11, math.Min(22, float64(w)*0.022))
 
 	if opts.ContextMode == "full_protection" {
-		drawFullProtectionWatermark(dc, float64(w), float64(h), baseSize, linePrimary, lineTrack, opts.DocType)
+		drawFullProtectionWatermark(dc, float64(w), float64(h), baseSize, linePrimary, lineTrack)
 	} else {
 		drawFormalSafeZoneWatermark(dc, float64(w), float64(h), baseSize, linePrimary, lineTrack)
 	}
@@ -114,7 +114,7 @@ func drawFormalSafeZoneWatermark(dc *gg.Context, w, h, baseSize float64, linePri
 	dc.Pop()
 }
 
-func drawFullProtectionWatermark(dc *gg.Context, w, h, baseSize float64, linePrimary, lineTrack, docType string) {
+func drawFullProtectionWatermark(dc *gg.Context, w, h, baseSize float64, linePrimary, lineTrack string) {
 	stepY := math.Max(90, h*0.24)
 	stepX := math.Max(260, w*0.58)
 
@@ -139,13 +139,5 @@ func drawFullProtectionWatermark(dc *gg.Context, w, h, baseSize float64, linePri
 		}
 	}
 	dc.Pop()
-
-	// Extra cross-seam forensic line on selfie-with-KTP to deter crop/liveness replay
-	if docType == "ektp_selfie" {
-		dc.SetRGBA(19.0/255.0, 35.0/255.0, 58.0/255.0, 0.35)
-		dc.SetLineWidth(math.Max(1.5, w*0.002))
-		dc.DrawLine(w*0.08, h*0.18, w*0.92, h*0.78)
-		dc.Stroke()
-	}
 }
 

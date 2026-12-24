@@ -215,7 +215,6 @@ func TestStudioInspectAndZeroRetentionExports(t *testing.T) {
 	reqExp := buildMultipartReq(t, http.MethodPost, "/api/v1/studio/export", map[string]string{
 		"recipient_name": "Panitia Beasiswa LPDP",
 		"purpose":        "Verifikasi Identitas",
-		"doc_type":       "ektp_flat",
 		"context_mode":   "formal",
 		"output_format":  "image_jpeg",
 		"redactions":     `[{"field_label":"Tanda Tangan","x":0.7,"y":0.7,"w":0.2,"h":0.2,"style":"solid"}]`,
@@ -274,7 +273,6 @@ func TestStudioControlledLinkEncryptionAndBlindAdminIsolation(t *testing.T) {
 	reqLink := buildMultipartReq(t, http.MethodPost, "/api/v1/studio/controlled-link", map[string]string{
 		"recipient_name":   "Pengelola Kos Anggrek",
 		"purpose":          "Pendaftaran Kos",
-		"doc_type":         "ektp_flat",
 		"context_mode":     "full_protection",
 		"max_views":        "3",
 		"expires_in_hours": "48",

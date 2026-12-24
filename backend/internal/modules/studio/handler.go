@@ -74,7 +74,6 @@ func (h *Handler) HandleInspect(w http.ResponseWriter, r *http.Request) {
 // @Param files formData file true "1 sampai 5 berkas gambar JPEG atau PNG"
 // @Param recipient_name formData string true "Nama penerima dokumen"
 // @Param purpose formData string true "Tujuan pengiriman dokumen"
-// @Param doc_type formData string false "Tipe dokumen: ektp_flat, ektp_selfie, general"
 // @Param context_mode formData string false "Mode watermark: formal (ramah OCR) atau full_protection"
 // @Param output_format formData string false "Format keluaran: image_jpeg, pdf_single, atau pdf_merged"
 // @Param redactions formData string false "JSON array koordinat kotak sensor terstandardisasi [0..1]"
@@ -115,7 +114,6 @@ func (h *Handler) HandleExport(w http.ResponseWriter, r *http.Request) {
 		Files:         files,
 		RecipientName: r.FormValue("recipient_name"),
 		Purpose:       r.FormValue("purpose"),
-		DocType:       r.FormValue("doc_type"),
 		ContextMode:   r.FormValue("context_mode"),
 		OutputFormat:  r.FormValue("output_format"),
 		Redactions:    redactions,
@@ -151,7 +149,6 @@ func (h *Handler) HandleExport(w http.ResponseWriter, r *http.Request) {
 // @Param file formData file true "Berkas gambar JPEG atau PNG (maks 10 MB)"
 // @Param recipient_name formData string true "Nama penerima dokumen"
 // @Param purpose formData string true "Tujuan pengiriman dokumen"
-// @Param doc_type formData string false "Tipe dokumen: ektp_flat, ektp_selfie, general"
 // @Param context_mode formData string false "Mode watermark dinamis: formal atau full_protection"
 // @Param redactions formData string false "JSON array koordinat kotak sensor terstandardisasi [0..1]"
 // @Param max_views formData int false "Batas kuota buka (1 sampai 20, default 1)"
@@ -203,7 +200,6 @@ func (h *Handler) HandleControlledLink(w http.ResponseWriter, r *http.Request) {
 		File:           uploaded,
 		RecipientName:  r.FormValue("recipient_name"),
 		Purpose:        r.FormValue("purpose"),
-		DocType:        r.FormValue("doc_type"),
 		ContextMode:    r.FormValue("context_mode"),
 		Redactions:     redactions,
 		MaxViews:       maxViews,

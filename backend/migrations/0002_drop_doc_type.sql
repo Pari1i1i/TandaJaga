@@ -1,0 +1,2 @@
+ALTER TABLE documents DROP COLUMN IF EXISTS doc_type;
+

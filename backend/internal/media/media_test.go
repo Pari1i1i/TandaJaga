@@ -139,7 +139,6 @@ func TestPermanentRedactionsAndWatermark(t *testing.T) {
 		Purpose:       "Rekrutmen",
 		TrackingID:    "TJ-8K2M-9P1Q",
 		Timestamp:     time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC),
-		DocType:       "ektp_flat",
 		ContextMode:   "full_protection",
 	})
 

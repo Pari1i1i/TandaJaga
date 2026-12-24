@@ -308,10 +308,6 @@ paths:
         name: purpose
         required: true
         type: string
-      - description: 'Tipe dokumen: ektp_flat, ektp_selfie, general'
-        in: formData
-        name: doc_type
-        type: string
       - description: 'Mode watermark dinamis: formal atau full_protection'
         in: formData
         name: context_mode
@@ -383,10 +379,6 @@ paths:
         in: formData
         name: purpose
         required: true
-        type: string
-      - description: 'Tipe dokumen: ektp_flat, ektp_selfie, general'
-        in: formData
-        name: doc_type
         type: string
       - description: 'Mode watermark: formal (ramah OCR) atau full_protection'
         in: formData

@@ -50,21 +50,7 @@ type WatermarkOptions struct {
 	Purpose       string
 	TrackingID    string
 	Timestamp     time.Time
-	DocType       string
 	ContextMode   string
-}
-
-func NormalizeDocType(raw string) (string, error) {
-	v := strings.ToLower(strings.TrimSpace(raw))
-	if v == "" {
-		return "ektp_flat", nil
-	}
-	switch v {
-	case "ektp_flat", "ektp_selfie", "general":
-		return v, nil
-	default:
-		return "", ErrInvalidInput
-	}
 }
 
 func NormalizeContextMode(raw string) (string, error) {

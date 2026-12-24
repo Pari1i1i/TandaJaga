@@ -1,0 +1,211 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppRoutes } from "../App";
+import { AuthProvider } from "../context/AuthContext";
+import { setCsrfToken } from "../lib/api";
+
+function authenticatedOwnerMe() {
+  return new Response(
+    JSON.stringify({
+      user: {
+        id: "u-owner",
+        email: "owner@tandajaga.demo",
+        full_name: "Fachri Hidayat",
+        role: "owner",
+      },
+      csrf_token: "csrf-owner-studio",
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } },
+  );
+}
+
+function inspectSuccessResponse() {
+  return new Response(
+    JSON.stringify({
+      mime_type: "image/jpeg",
+      size_bytes: 204800,
+      width: 1000,
+      height: 630,
+      has_exif: true,
+      orientation: 1,
+      findings: [
+        { category: "Kamera", label: "Perangkat Kamera", value: "TandaJaga DemoCam" },
+        { category: "Waktu", label: "Waktu Pemotretan", value: "2026-12-24 09:30:00" },
+      ],
+      stripped_categories: ["Kamera", "Waktu"],
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } },
+  );
+}
+
+function renderStudio() {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={["/studio"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+}
+
+describe("StudioPage", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const createObjectUrlMock = vi.fn(() => "blob:preview-mock");
+  const revokeObjectUrlMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    setCsrfToken(null);
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      writable: true,
+      value: createObjectUrlMock,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      writable: true,
+      value: revokeObjectUrlMock,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    fetchMock.mockReset();
+    createObjectUrlMock.mockClear();
+    revokeObjectUrlMock.mockClear();
+  });
+
+  it("renders empty dropzone and creates a Controlled Link after uploading a file", async () => {
+    const user = userEvent.setup();
+
+    fetchMock
+      .mockResolvedValueOnce(authenticatedOwnerMe())
+      .mockResolvedValueOnce(inspectSuccessResponse())
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            distribution_id: "dist-101",
+            tracking_id: "TJ-8K2M-9P1Q",
+            share_url: "http://localhost:5173/s/demo-token-abc",
+            qr_code_data_url: "data:image/png;base64,iVBORw0KGgo=",
+            expires_at: "2026-12-25T12:00:00Z",
+            max_views: 1,
+            requires_pin: true,
+            stripped_exif_categories: ["Kamera", "Waktu"],
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    renderStudio();
+
+    await waitFor(() => {
+      expect(screen.getByText("Unggah Foto e-KTP atau Dokumen")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Pakai Dummy e-KTP/i })).not.toBeInTheDocument();
+
+    const fileInput = screen.getByLabelText("Pilih berkas gambar") as HTMLInputElement;
+    const mockFile = new File(["jpg-bytes"], "ektp.jpg", { type: "image/jpeg" });
+    fireEvent.change(fileInput, { target: { files: [mockFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/TandaJaga DemoCam/)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole("button", { name: "e-KTP Datar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Tanda Tangan/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Alamat/ })).not.toBeInTheDocument();
+
+    const canvas = screen.getByTestId("redaction-canvas");
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 500,
+      bottom: 300,
+      width: 500,
+      height: 300,
+      toJSON: () => ({}),
+    });
+    fireEvent(
+      canvas,
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 50, clientY: 60 }),
+    );
+    fireEvent(
+      canvas,
+      new MouseEvent("pointermove", { bubbles: true, clientX: 200, clientY: 150 }),
+    );
+    fireEvent(
+      canvas,
+      new MouseEvent("pointerup", { bubbles: true, clientX: 200, clientY: 150 }),
+    );
+    expect(screen.getByTestId("redaction-box-0")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Nama Penerima"), "HRD PT Nusantara");
+    await user.type(screen.getByLabelText("Keperluan Pengiriman"), "Lamaran Kerja");
+    await user.type(screen.getByLabelText("PIN Akses (Opsional)"), "4821");
+    await user.click(screen.getByRole("button", { name: "Buat Tautan" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByText(/TJ-8K2M-9P1Q/)).toBeInTheDocument();
+    });
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Unggah Foto e-KTP atau Dokumen")).toBeInTheDocument();
+    });
+  });
+
+  it("exports a Zero-Retention JPEG in Protected Export mode and displays SHA-256", async () => {
+    const user = userEvent.setup();
+
+    fetchMock
+      .mockResolvedValueOnce(authenticatedOwnerMe())
+      .mockResolvedValueOnce(inspectSuccessResponse())
+      .mockResolvedValueOnce(
+        new Response(new Blob(["clean-jpg-bytes"], { type: "image/jpeg" }), {
+          status: 200,
+          headers: {
+            "Content-Type": "image/jpeg",
+            "Content-Disposition": 'attachment; filename="tandajaga-tj-5n9p-4q2k.jpg"',
+            "X-Tracking-Id": "TJ-5N9P-4Q2K",
+            "X-File-Sha256": "9f4c81b04c2b7e1d5f88a90211c3d4e5",
+          },
+        }),
+      );
+
+    renderStudio();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Pilih berkas gambar")).toBeInTheDocument();
+    });
+
+    const fileInput = screen.getByLabelText("Pilih berkas gambar") as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["jpg-bytes"], "ektp.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: "Protected Export" })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("tab", { name: "Protected Export" }));
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.getByText("Tanpa Simpan di Server")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Nama Penerima / Formulir"), "Panitia Beasiswa");
+    await user.type(screen.getByLabelText("Keperluan Pengiriman"), "Pendaftaran");
+    await user.click(screen.getByRole("button", { name: "Unduh JPG" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("TJ-5N9P-4Q2K")).toBeInTheDocument();
+      expect(screen.getByText(/9f4c81b04c2b7e1d5f88a90211c3d4e5/)).toBeInTheDocument();
+    });
+  });
+});

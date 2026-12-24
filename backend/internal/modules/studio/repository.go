@@ -22,7 +22,6 @@ type DocumentRow struct {
 	ID                uuid.UUID
 	OwnerID           uuid.UUID
 	Title             string
-	DocType           string
 	StorageMode       string
 	OriginalMime      string
 	OriginalSizeBytes int64
@@ -86,9 +85,9 @@ func (r *Repository) SaveProtectedExport(ctx context.Context, rec ProtectedExpor
 	var docID *uuid.UUID
 	if rec.Document != nil {
 		_, err := tx.Exec(ctx, `
-			INSERT INTO documents (id, owner_id, title, doc_type, storage_mode, original_mime, original_size_bytes, width_px, height_px)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		`, rec.Document.ID, rec.Document.OwnerID, rec.Document.Title, rec.Document.DocType, rec.Document.StorageMode,
+			INSERT INTO documents (id, owner_id, title, storage_mode, original_mime, original_size_bytes, width_px, height_px)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		`, rec.Document.ID, rec.Document.OwnerID, rec.Document.Title, rec.Document.StorageMode,
 			rec.Document.OriginalMime, rec.Document.OriginalSizeBytes, rec.Document.WidthPx, rec.Document.HeightPx)
 		if err != nil {
 			return fmt.Errorf("insert zero_retention document: %w", err)
@@ -145,9 +144,9 @@ func (r *Repository) SaveControlledLink(ctx context.Context, rec ControlledLinkR
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO documents (id, owner_id, title, doc_type, storage_mode, original_mime, original_size_bytes, width_px, height_px)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-	`, rec.Document.ID, rec.Document.OwnerID, rec.Document.Title, rec.Document.DocType, rec.Document.StorageMode,
+		INSERT INTO documents (id, owner_id, title, storage_mode, original_mime, original_size_bytes, width_px, height_px)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, rec.Document.ID, rec.Document.OwnerID, rec.Document.Title, rec.Document.StorageMode,
 		rec.Document.OriginalMime, rec.Document.OriginalSizeBytes, rec.Document.WidthPx, rec.Document.HeightPx); err != nil {
 		return fmt.Errorf("insert vault document: %w", err)
 	}

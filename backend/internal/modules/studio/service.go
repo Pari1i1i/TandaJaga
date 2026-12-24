@@ -42,7 +42,6 @@ type ExportRequest struct {
 	Files         []UploadedFile
 	RecipientName string
 	Purpose       string
-	DocType       string
 	ContextMode   string
 	OutputFormat  string
 	Redactions    []media.RedactionBox
@@ -65,7 +64,6 @@ type ControlledLinkRequest struct {
 	File           UploadedFile
 	RecipientName  string
 	Purpose        string
-	DocType        string
 	ContextMode    string
 	Redactions     []media.RedactionBox
 	MaxViews       int
@@ -104,10 +102,6 @@ func (s *Service) ExportProtected(ctx context.Context, req ExportRequest) (Expor
 		return ExportResult{}, fmt.Errorf("%w: tujuan pengiriman harus antara 2 sampai 200 karakter", ErrValidation)
 	}
 
-	docType, err := media.NormalizeDocType(req.DocType)
-	if err != nil {
-		return ExportResult{}, fmt.Errorf("%w: tipe dokumen tidak valid", ErrValidation)
-	}
 	contextMode, err := media.NormalizeContextMode(req.ContextMode)
 	if err != nil {
 		return ExportResult{}, fmt.Errorf("%w: mode proteksi tidak valid", ErrValidation)
@@ -165,7 +159,6 @@ func (s *Service) ExportProtected(ctx context.Context, req ExportRequest) (Expor
 			Purpose:       purpose,
 			TrackingID:    trackingID,
 			Timestamp:     now,
-			DocType:       docType,
 			ContextMode:   contextMode,
 		})
 
@@ -194,7 +187,6 @@ func (s *Service) ExportProtected(ctx context.Context, req ExportRequest) (Expor
 				ID:                uuid.New(),
 				OwnerID:           req.OwnerID,
 				Title:             title,
-				DocType:           docType,
 				StorageMode:       "zero_retention",
 				OriginalMime:      info.MimeType,
 				OriginalSizeBytes: info.SizeBytes,
@@ -265,10 +257,6 @@ func (s *Service) CreateControlledLink(ctx context.Context, req ControlledLinkRe
 		return ControlledLinkResponse{}, fmt.Errorf("%w: tujuan pengiriman harus antara 2 sampai 200 karakter", ErrValidation)
 	}
 
-	docType, err := media.NormalizeDocType(req.DocType)
-	if err != nil {
-		return ControlledLinkResponse{}, fmt.Errorf("%w: tipe dokumen tidak valid", ErrValidation)
-	}
 	contextMode, err := media.NormalizeContextMode(req.ContextMode)
 	if err != nil {
 		return ControlledLinkResponse{}, fmt.Errorf("%w: mode proteksi tidak valid", ErrValidation)
@@ -364,7 +352,6 @@ func (s *Service) CreateControlledLink(ctx context.Context, req ControlledLinkRe
 			ID:                docID,
 			OwnerID:           req.OwnerID,
 			Title:             title,
-			DocType:           docType,
 			StorageMode:       "vault",
 			OriginalMime:      info.MimeType,
 			OriginalSizeBytes: info.SizeBytes,

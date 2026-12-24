@@ -277,12 +277,6 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Tipe dokumen: ektp_flat, ektp_selfie, general",
-                        "name": "doc_type",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
                         "description": "Mode watermark dinamis: formal atau full_protection",
                         "name": "context_mode",
                         "in": "formData"
@@ -385,12 +379,6 @@ const docTemplate = `{
                         "name": "purpose",
                         "in": "formData",
                         "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Tipe dokumen: ektp_flat, ektp_selfie, general",
-                        "name": "doc_type",
-                        "in": "formData"
                     },
                     {
                         "type": "string",
