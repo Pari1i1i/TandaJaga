@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import illustBlindAdmin from "../assets/figma/illust-blind-admin.svg";
 import illustControlledLink from "../assets/figma/illust-controlled-link.svg";
 import illustFinalCta from "../assets/figma/illust-final-cta.svg";
@@ -11,6 +11,7 @@ import { BrandLogo } from "../components/BrandLogo";
 import { ButtonLink } from "../components/Button";
 import { EktpSimulator } from "../components/EktpSimulator";
 import { LandingNavbar } from "../components/LandingNavbar";
+import { useSmoothScroll } from "../hooks/useSmoothScroll";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -72,6 +73,14 @@ const ROLE_ROWS = [
 export function LandingPage() {
   const prefersReducedMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState<SectionId>("hero");
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  useSmoothScroll(Boolean(prefersReducedMotion));
 
   useEffect(() => {
     const root = document.documentElement;
@@ -123,10 +132,10 @@ export function LandingPage() {
   const revealProps = prefersReducedMotion
     ? {}
     : {
-        initial: { opacity: 0, y: 18 },
+        initial: { opacity: 0, y: 28 },
         whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, amount: 0.25 },
-        transition: { duration: 0.45, ease: EASE_OUT },
+        viewport: { once: true, amount: 0.18 },
+        transition: { duration: 0.7, ease: EASE_OUT },
       };
 
   const isDarkSection = activeSection === "blind-admin";
@@ -134,6 +143,16 @@ export function LandingPage() {
   return (
     <div className="min-h-dvh bg-[var(--bg-paper)] text-[var(--ink-primary)]">
       <LandingNavbar />
+
+      {!prefersReducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothProgress }}
+          className={`fixed top-[60px] lg:top-[72px] left-0 right-0 z-40 h-[2px] origin-left pointer-events-none transition-colors duration-300 ${
+            isDarkSection ? "bg-[var(--accent-yellow)]" : "bg-[var(--brand-navy)]"
+          }`}
+        />
+      )}
 
       <aside
         aria-label="Navigasi bagian halaman"
@@ -170,7 +189,7 @@ export function LandingPage() {
         {/* Section 1: Hero & Interactive Simulator */}
         <section
           id="hero"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-paper)]"
+          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] flex flex-col justify-center bg-[var(--bg-paper)]"
         >
           <div className="max-w-[1248px] mx-auto w-full px-4 sm:px-6 lg:px-12 py-8 lg:py-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
@@ -213,7 +232,7 @@ export function LandingPage() {
         {/* Section 2: Dual-Mode Visual Showcase (Warm Sand + Full-Color Split Cards) */}
         <section
           id="dual-mode"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]"
+          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] flex flex-col justify-center bg-[var(--bg-muted)] border-t border-[var(--border-hairline)]"
         >
           <motion.div
             {...revealProps}
@@ -272,7 +291,7 @@ export function LandingPage() {
         {/* Section 3: Visual Protection Anatomy (Tall Editorial Cards) */}
         <section
           id="proteksi"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--bg-surface)] border-t border-b border-[var(--border-hairline)]"
+          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] flex flex-col justify-center bg-[var(--bg-surface)] border-t border-b border-[var(--border-hairline)]"
         >
           <motion.div
             {...revealProps}
@@ -315,7 +334,7 @@ export function LandingPage() {
         {/* Section 4: Blind Admin Visual Architecture (Full Deep Navy Climax) */}
         <section
           id="blind-admin"
-          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] snap-start flex flex-col justify-center bg-[var(--brand-navy)] text-[var(--ink-inverse)]"
+          className="min-h-[calc(100dvh-60px)] lg:min-h-[calc(100dvh-72px)] flex flex-col justify-center bg-[var(--brand-navy)] text-[var(--ink-inverse)]"
         >
           <motion.div
             {...revealProps}
@@ -372,7 +391,7 @@ export function LandingPage() {
         {/* Section 5: Final CTA Banner & Compact Footer (Natural Compact Height) */}
         <section
           id="mulai"
-          className="snap-end bg-[var(--bg-paper)] border-t border-[var(--border-hairline)]"
+          className="bg-[var(--bg-paper)] border-t border-[var(--border-hairline)]"
         >
           <motion.div
             {...revealProps}
