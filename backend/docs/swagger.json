@@ -8,6 +8,252 @@
     },
     "basePath": "/api/v1",
     "paths": {
+        "/admin/audit-logs": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Mengembalikan log keamanan berpaginasi lengkap dengan hitungan badge severity (blocked, critical, warning, info).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Daftar log keamanan sistem (security_audit_logs)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter severity: all, blocked, critical, warning, info",
+                        "name": "severity",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cari ringkasan, aksi, target, atau IP",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Nomor halaman (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Jumlah item per halaman (default 20, maks 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.AdminAuditLogsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/stats": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Mengembalikan statistik agregat harian 14 hari terakhir via CTE PostgreSQL, rasio Zero-Retention vs Vault, dan ringkasan keamanan tanpa pernah mengakses isi atau judul dokumen pengguna.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Statistik agregat sistem 14 hari (Blind Admin CTE)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.AdminStatsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/users": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Mengembalikan daftar akun dengan filter pencarian dan status aktif/tangguhkan beserta jumlah distribusi agregat tanpa judul atau isi dokumen.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Daftar akun pengguna dan jumlah distribusi agregat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Cari email atau nama lengkap",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter status: all, active, suspended",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Nomor halaman (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Jumlah item per halaman (default 20, maks 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.AdminUsersResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/users/{id}/status": {
+            "patch": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Mengubah status is_suspended akun pengguna, langsung mencabut seluruh sesi aktif bila ditangguhkan, dan mencatat peristiwa ke security_audit_logs.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Tangguhkan atau aktifkan kembali akun pengguna",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "UUID akun pengguna",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Status penangguhan akun",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/admin.UpdateUserStatusRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/admin.UpdateUserStatusResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Memverifikasi kredensial Owner atau Security Admin (Argon2id), menerbitkan cookie sesi HttpOnly, dan mengembalikan CSRF token.",
@@ -968,6 +1214,281 @@
         }
     },
     "definitions": {
+        "admin.AdminAuditLogsResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/admin.AuditLogItem"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/admin.PaginationMeta"
+                },
+                "severity_counts": {
+                    "$ref": "#/definitions/admin.SeverityCounts"
+                }
+            }
+        },
+        "admin.AdminStatsResponse": {
+            "type": "object",
+            "properties": {
+                "daily_series": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/admin.DailyStatPoint"
+                    }
+                },
+                "mode_ratio": {
+                    "$ref": "#/definitions/admin.ModeRatio"
+                },
+                "summary": {
+                    "$ref": "#/definitions/admin.AdminStatsSummary"
+                }
+            }
+        },
+        "admin.AdminStatsSummary": {
+            "type": "object",
+            "properties": {
+                "active_links": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "active_users": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "blocked_admin_attempts": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "failed_pin_events": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "locked_links": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "revoked_links": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "suspended_users": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "total_distributions": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "total_users": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "vault_count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "zero_retention_count": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "admin.AdminUserItem": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "distribution_count": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "email": {
+                    "type": "string",
+                    "example": "dina@mail.id"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Dina Kartika"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_suspended": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "role": {
+                    "type": "string",
+                    "example": "owner"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                }
+            }
+        },
+        "admin.AdminUsersResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/admin.AdminUserItem"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/admin.PaginationMeta"
+                }
+            }
+        },
+        "admin.AuditLogItem": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "example": "admin_doc_access_blocked"
+                },
+                "actor_role": {
+                    "type": "string",
+                    "example": "security_admin"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "ip_masked": {
+                    "type": "string",
+                    "example": "182.1.xxx.44"
+                },
+                "severity": {
+                    "type": "string",
+                    "example": "blocked"
+                },
+                "summary_text": {
+                    "type": "string"
+                },
+                "target_id": {
+                    "type": "string",
+                    "example": "vault"
+                },
+                "target_type": {
+                    "type": "string",
+                    "example": "document"
+                }
+            }
+        },
+        "admin.DailyStatPoint": {
+            "type": "object",
+            "properties": {
+                "controlled_links": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "date": {
+                    "type": "string",
+                    "example": "2026-12-24"
+                },
+                "protected_exports": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "security_alerts": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 4
+                }
+            }
+        },
+        "admin.ModeRatio": {
+            "type": "object",
+            "properties": {
+                "vault_pct": {
+                    "type": "number",
+                    "example": 75
+                },
+                "zero_retention_pct": {
+                    "type": "number",
+                    "example": 25
+                }
+            }
+        },
+        "admin.PaginationMeta": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "total_pages": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "admin.SeverityCounts": {
+            "type": "object",
+            "properties": {
+                "all": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "blocked": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "critical": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "info": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "warning": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "admin.UpdateUserStatusRequest": {
+            "type": "object",
+            "properties": {
+                "is_suspended": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "admin.UpdateUserStatusResponse": {
+            "type": "object",
+            "properties": {
+                "sessions_revoked": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "user": {
+                    "$ref": "#/definitions/admin.AdminUserItem"
+                }
+            }
+        },
         "auth.AuthResponse": {
             "type": "object",
             "properties": {

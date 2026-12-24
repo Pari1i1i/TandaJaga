@@ -1,5 +1,198 @@
 basePath: /api/v1
 definitions:
+  admin.AdminAuditLogsResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/admin.AuditLogItem'
+        type: array
+      pagination:
+        $ref: '#/definitions/admin.PaginationMeta'
+      severity_counts:
+        $ref: '#/definitions/admin.SeverityCounts'
+    type: object
+  admin.AdminStatsResponse:
+    properties:
+      daily_series:
+        items:
+          $ref: '#/definitions/admin.DailyStatPoint'
+        type: array
+      mode_ratio:
+        $ref: '#/definitions/admin.ModeRatio'
+      summary:
+        $ref: '#/definitions/admin.AdminStatsSummary'
+    type: object
+  admin.AdminStatsSummary:
+    properties:
+      active_links:
+        example: 1
+        type: integer
+      active_users:
+        example: 3
+        type: integer
+      blocked_admin_attempts:
+        example: 1
+        type: integer
+      failed_pin_events:
+        example: 2
+        type: integer
+      locked_links:
+        example: 1
+        type: integer
+      revoked_links:
+        example: 1
+        type: integer
+      suspended_users:
+        example: 1
+        type: integer
+      total_distributions:
+        example: 4
+        type: integer
+      total_users:
+        example: 4
+        type: integer
+      vault_count:
+        example: 3
+        type: integer
+      zero_retention_count:
+        example: 1
+        type: integer
+    type: object
+  admin.AdminUserItem:
+    properties:
+      created_at:
+        type: string
+      distribution_count:
+        example: 4
+        type: integer
+      email:
+        example: dina@mail.id
+        type: string
+      full_name:
+        example: Dina Kartika
+        type: string
+      id:
+        type: string
+      is_suspended:
+        example: false
+        type: boolean
+      role:
+        example: owner
+        type: string
+      status:
+        example: active
+        type: string
+    type: object
+  admin.AdminUsersResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/admin.AdminUserItem'
+        type: array
+      pagination:
+        $ref: '#/definitions/admin.PaginationMeta'
+    type: object
+  admin.AuditLogItem:
+    properties:
+      action:
+        example: admin_doc_access_blocked
+        type: string
+      actor_role:
+        example: security_admin
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      ip_masked:
+        example: 182.1.xxx.44
+        type: string
+      severity:
+        example: blocked
+        type: string
+      summary_text:
+        type: string
+      target_id:
+        example: vault
+        type: string
+      target_type:
+        example: document
+        type: string
+    type: object
+  admin.DailyStatPoint:
+    properties:
+      controlled_links:
+        example: 3
+        type: integer
+      date:
+        example: "2026-12-24"
+        type: string
+      protected_exports:
+        example: 1
+        type: integer
+      security_alerts:
+        example: 2
+        type: integer
+      total:
+        example: 4
+        type: integer
+    type: object
+  admin.ModeRatio:
+    properties:
+      vault_pct:
+        example: 75
+        type: number
+      zero_retention_pct:
+        example: 25
+        type: number
+    type: object
+  admin.PaginationMeta:
+    properties:
+      limit:
+        example: 20
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 4
+        type: integer
+      total_pages:
+        example: 1
+        type: integer
+    type: object
+  admin.SeverityCounts:
+    properties:
+      all:
+        example: 4
+        type: integer
+      blocked:
+        example: 1
+        type: integer
+      critical:
+        example: 1
+        type: integer
+      info:
+        example: 1
+        type: integer
+      warning:
+        example: 1
+        type: integer
+    type: object
+  admin.UpdateUserStatusRequest:
+    properties:
+      is_suspended:
+        example: true
+        type: boolean
+    type: object
+  admin.UpdateUserStatusResponse:
+    properties:
+      sessions_revoked:
+        example: 1
+        type: integer
+      user:
+        $ref: '#/definitions/admin.AdminUserItem'
+    type: object
   auth.AuthResponse:
     properties:
       csrf_token:
@@ -454,6 +647,170 @@ info:
   title: TandaJaga API
   version: "1.0"
 paths:
+  /admin/audit-logs:
+    get:
+      description: Mengembalikan log keamanan berpaginasi lengkap dengan hitungan
+        badge severity (blocked, critical, warning, info).
+      parameters:
+      - description: 'Filter severity: all, blocked, critical, warning, info'
+        in: query
+        name: severity
+        type: string
+      - description: Cari ringkasan, aksi, target, atau IP
+        in: query
+        name: search
+        type: string
+      - description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah item per halaman (default 20, maks 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.AdminAuditLogsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Daftar log keamanan sistem (security_audit_logs)
+      tags:
+      - Admin
+  /admin/stats:
+    get:
+      description: Mengembalikan statistik agregat harian 14 hari terakhir via CTE
+        PostgreSQL, rasio Zero-Retention vs Vault, dan ringkasan keamanan tanpa pernah
+        mengakses isi atau judul dokumen pengguna.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.AdminStatsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Statistik agregat sistem 14 hari (Blind Admin CTE)
+      tags:
+      - Admin
+  /admin/users:
+    get:
+      description: Mengembalikan daftar akun dengan filter pencarian dan status aktif/tangguhkan
+        beserta jumlah distribusi agregat tanpa judul atau isi dokumen.
+      parameters:
+      - description: Cari email atau nama lengkap
+        in: query
+        name: search
+        type: string
+      - description: 'Filter status: all, active, suspended'
+        in: query
+        name: status
+        type: string
+      - description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah item per halaman (default 20, maks 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.AdminUsersResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Daftar akun pengguna dan jumlah distribusi agregat
+      tags:
+      - Admin
+  /admin/users/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Mengubah status is_suspended akun pengguna, langsung mencabut seluruh
+        sesi aktif bila ditangguhkan, dan mencatat peristiwa ke security_audit_logs.
+      parameters:
+      - description: UUID akun pengguna
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Status penangguhan akun
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/admin.UpdateUserStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.UpdateUserStatusResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      - CSRFToken: []
+      summary: Tangguhkan atau aktifkan kembali akun pengguna
+      tags:
+      - Admin
   /auth/login:
     post:
       consumes:

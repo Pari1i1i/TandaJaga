@@ -7,6 +7,7 @@ import (
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
+	"github.com/stellaray/tandajaga/backend/internal/modules/admin"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
 	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
 	"github.com/stellaray/tandajaga/backend/internal/modules/shares"
@@ -24,6 +25,7 @@ type Dependencies struct {
 	DistributionsHandler *distributions.Handler
 	SharesHandler        *shares.Handler
 	TracerHandler        *tracer.Handler
+	AdminHandler         *admin.Handler
 	SSEHandler           *sse.Handler
 	SessionStore         middleware.SessionLookup
 	Auditor              middleware.AuditWriter
@@ -124,6 +126,17 @@ func NewRouter(deps Dependencies) http.Handler {
 					ur.Post("/unlock", deps.SharesHandler.HandleUnlock)
 				})
 				pr.Get("/view", deps.SharesHandler.HandleView)
+			})
+		}
+
+		if deps.AdminHandler != nil && deps.SessionStore != nil {
+			api.Route("/admin", func(ar chi.Router) {
+				ar.Use(middleware.RequireAuth(deps.SessionStore))
+				ar.Use(middleware.RequireRole("security_admin", deps.Auditor))
+				ar.Get("/stats", deps.AdminHandler.HandleStats)
+				ar.Get("/users", deps.AdminHandler.HandleListUsers)
+				ar.Patch("/users/{id}/status", deps.AdminHandler.HandleUpdateUserStatus)
+				ar.Get("/audit-logs", deps.AdminHandler.HandleListAuditLogs)
 			})
 		}
 	})

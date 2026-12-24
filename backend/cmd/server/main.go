@@ -15,6 +15,7 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/database"
 	"github.com/stellaray/tandajaga/backend/internal/httpapi"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
+	"github.com/stellaray/tandajaga/backend/internal/modules/admin"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
 	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
 	"github.com/stellaray/tandajaga/backend/internal/modules/shares"
@@ -96,6 +97,10 @@ func main() {
 	tracerSvc := tracer.NewService(tracerRepo)
 	tracerHandler := tracer.NewHandler(tracerSvc)
 
+	adminRepo := admin.NewRepository(pool)
+	adminSvc := admin.NewService(adminRepo)
+	adminHandler := admin.NewHandler(adminSvc)
+
 	router := httpapi.NewRouter(httpapi.Dependencies{
 		DB:                   pool,
 		FrontendOrigin:       cfg.FrontendOrigin,
@@ -104,6 +109,7 @@ func main() {
 		DistributionsHandler: distHandler,
 		SharesHandler:        sharesHandler,
 		TracerHandler:        tracerHandler,
+		AdminHandler:         adminHandler,
 		SSEHandler:           sseHandler,
 		SessionStore:         authRepo,
 		Auditor:              authRepo,
