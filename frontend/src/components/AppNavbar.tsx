@@ -12,6 +12,12 @@ const OWNER_NAV = [
   { to: "/tracer", label: "Leak Tracer" },
 ];
 
+const ADMIN_NAV = [
+  { to: "/admin", tab: "overview", label: "Ringkasan" },
+  { to: "/admin?tab=users", tab: "users", label: "Manajemen Akun" },
+  { to: "/admin?tab=logs", tab: "logs", label: "Log Keamanan" },
+];
+
 export function AppNavbar() {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -21,6 +27,8 @@ export function AppNavbar() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const isAdmin = user?.role === "security_admin";
+  const adminTab =
+    new URLSearchParams(location.search).get("tab") || "overview";
   const firstName = user?.full_name?.trim().split(/\s+/)[0] || "Pengguna";
   const initial = firstName.charAt(0).toUpperCase();
 
@@ -59,13 +67,24 @@ export function AppNavbar() {
           className="hidden md:flex items-center gap-7 h-full"
         >
           {isAdmin ? (
-            <Link
-              to="/admin"
-              aria-current="page"
-              className="h-full inline-flex items-center font-sans text-[14px] font-semibold text-[var(--sem-purple)] border-b-2 border-[var(--sem-purple)]"
-            >
-              Konsol Blind Admin
-            </Link>
+            ADMIN_NAV.map((item) => {
+              const active =
+                location.pathname === "/admin" && adminTab === item.tab;
+              return (
+                <Link
+                  key={item.tab}
+                  to={item.to}
+                  aria-current={active ? "page" : undefined}
+                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors border-b-2 ${
+                    active
+                      ? "border-[var(--sem-purple)] text-[var(--sem-purple)] font-semibold"
+                      : "border-transparent text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })
           ) : (
             OWNER_NAV.map((item) => {
               const active = location.pathname === item.to;
@@ -159,13 +178,24 @@ export function AppNavbar() {
 
           <nav aria-label="Navigasi mobile ruang kerja" className="flex flex-col gap-1">
             {isAdmin ? (
-              <Link
-                to="/admin"
-                onClick={() => setMenuOpen(false)}
-                className="min-h-[44px] px-3 rounded-[10px] inline-flex items-center text-[14px] font-semibold bg-[var(--sem-purple-tint)] text-[var(--sem-purple)]"
-              >
-                Konsol Blind Admin
-              </Link>
+              ADMIN_NAV.map((item) => {
+                const active =
+                  location.pathname === "/admin" && adminTab === item.tab;
+                return (
+                  <Link
+                    key={item.tab}
+                    to={item.to}
+                    onClick={() => setMenuOpen(false)}
+                    className={`min-h-[44px] px-3 rounded-[10px] inline-flex items-center text-[14px] ${
+                      active
+                        ? "bg-[var(--sem-purple-tint)] text-[var(--sem-purple)] font-semibold"
+                        : "text-[var(--ink-secondary)] font-medium hover:bg-[var(--bg-muted)]/60"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })
             ) : (
               OWNER_NAV.map((item) => {
                 const active = location.pathname === item.to;

@@ -109,7 +109,55 @@ describe("AuthPage", () => {
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
-      );
+      )
+      .mockImplementation((input) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("/admin/stats")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                summary: {
+                  total_users: 4,
+                  active_users: 3,
+                  suspended_users: 1,
+                  total_distributions: 4,
+                  zero_retention_count: 1,
+                  vault_count: 3,
+                  active_links: 1,
+                  locked_links: 1,
+                  revoked_links: 1,
+                  failed_pin_events: 2,
+                  blocked_admin_attempts: 1,
+                },
+                mode_ratio: { zero_retention_pct: 25, vault_pct: 75 },
+                daily_series: [],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          );
+        }
+        if (url.includes("/admin/users")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                items: [],
+                pagination: { page: 1, limit: 5, total: 0, total_pages: 1 },
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              items: [],
+              pagination: { page: 1, limit: 5, total: 0, total_pages: 1 },
+              severity_counts: { all: 0, blocked: 0, critical: 0, warning: 0, info: 0 },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      });
 
     renderAt("/login");
 
@@ -123,7 +171,7 @@ describe("AuthPage", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("heading", { name: "Konsol Blind Security Admin" }),
+        screen.getByRole("heading", { name: "Ringkasan Keamanan" }),
       ).toBeInTheDocument();
     });
     expect(screen.getByText("Mode Blind Admin")).toBeInTheDocument();

@@ -1,13 +1,13 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
+import { AdminConsolePage } from "./pages/AdminConsolePage";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { GuestViewerPage } from "./pages/GuestViewerPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LeakTracerPage } from "./pages/LeakTracerPage";
 import { StudioPage } from "./pages/StudioPage";
-import { WorkspacePlaceholderPage } from "./pages/WorkspacePlaceholderPage";
 
 export function AppRoutes() {
   return (
@@ -48,11 +48,7 @@ export function AppRoutes() {
         path="/admin"
         element={
           <ProtectedRoute allowedRoles={["security_admin"]}>
-            <WorkspacePlaceholderPage
-              title="Konsol Blind Security Admin"
-              description="Mode Blind Admin aktif. Konsol ini hanya mengakses statistik agregat sistem, manajemen status akun, dan log keamanan tanpa akses ke berkas maupun kunci dekripsi pengguna."
-              nextPhase="BE-6 & FE-5"
-            />
+            <AdminConsolePage />
           </ProtectedRoute>
         }
       />
