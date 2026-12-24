@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 	"time"
 
@@ -20,23 +19,11 @@ import (
 
 func setupAuthTestEnv(t *testing.T) (*pgxpool.Pool, http.Handler, *auth.Repository) {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres://tandajaga:tandajaga_dev_secret@localhost:5433/tandajaga?sslmode=disable"
-	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	pool, err := database.Connect(ctx, dsn)
-	if err != nil {
-		t.Fatalf("Connect postgres: %v", err)
-	}
-	t.Cleanup(pool.Close)
-
-	if _, err := pool.Exec(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"); err != nil {
-		t.Fatalf("reset schema: %v", err)
-	}
+	pool := database.OpenIsolatedTestPool(t)
 	if err := database.RunMigrations(ctx, pool); err != nil {
 		t.Fatalf("RunMigrations: %v", err)
 	}

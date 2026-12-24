@@ -3,7 +3,6 @@ package database_test
 import (
 	"context"
 	"encoding/hex"
-	"os"
 	"testing"
 	"time"
 
@@ -11,26 +10,11 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/database"
 )
 
-func testDSN() string {
-	if v := os.Getenv("TEST_DATABASE_URL"); v != "" {
-		return v
-	}
-	return "postgres://tandajaga:tandajaga_dev_secret@localhost:5433/tandajaga?sslmode=disable"
-}
-
 func TestMigrationsCreateStrict3NFSchemaAndIndexesIdempotently(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	pool, err := database.Connect(ctx, testDSN())
-	if err != nil {
-		t.Fatalf("Connect failed: %v", err)
-	}
-	defer pool.Close()
-
-	if _, err := pool.Exec(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"); err != nil {
-		t.Fatalf("reset public schema: %v", err)
-	}
+	pool := database.OpenIsolatedTestPool(t)
 
 	if err := database.RunMigrations(ctx, pool); err != nil {
 		t.Fatalf("first RunMigrations failed: %v", err)
@@ -65,7 +49,7 @@ func TestMigrationsCreateStrict3NFSchemaAndIndexesIdempotently(t *testing.T) {
 
 	// Strict 3NF checks: share_links must not store derived status, and documents must not store encryption keys.
 	var forbiddenCount int
-	err = pool.QueryRow(ctx, `
+	err := pool.QueryRow(ctx, `
 		SELECT COUNT(*) FROM information_schema.columns
 		WHERE table_schema = 'public'
 		  AND ((table_name = 'share_links' AND column_name = 'status')
@@ -103,15 +87,7 @@ func TestSeedDemoDataCreatesVerifiableAccountsAndIsIdempotent(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	pool, err := database.Connect(ctx, testDSN())
-	if err != nil {
-		t.Fatalf("Connect failed: %v", err)
-	}
-	defer pool.Close()
-
-	if _, err := pool.Exec(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"); err != nil {
-		t.Fatalf("reset public schema: %v", err)
-	}
+	pool := database.OpenIsolatedTestPool(t)
 	if err := database.RunMigrations(ctx, pool); err != nil {
 		t.Fatalf("RunMigrations failed: %v", err)
 	}
