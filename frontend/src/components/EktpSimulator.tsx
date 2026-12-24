@@ -17,7 +17,6 @@ const CARD_BASE_HEIGHT = 280;
 const SWEEP_MID = 50;
 const SWEEP_AMPLITUDE = 42; // 8% to 92%
 const SWEEP_PERIOD_MS = 9000; // ~4.5s end-to-end
-const RESUME_IDLE_MS = 3500;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -158,7 +157,6 @@ export function EktpSimulator() {
   const splitRef = useRef<number>(SWEEP_MID);
   const phaseRef = useRef<number>(0);
   const isInteractingRef = useRef<boolean>(false);
-  const resumeTimerRef = useRef<number | null>(null);
 
   const setSplit = (next: number) => {
     const clamped = clamp(next, 0, 100);
@@ -218,34 +216,15 @@ export function EktpSimulator() {
     };
   }, [prefersReducedMotion, isAutoPaused]);
 
-  useEffect(() => {
-    return () => {
-      if (resumeTimerRef.current !== null) {
-        window.clearTimeout(resumeTimerRef.current);
-      }
-    };
-  }, []);
-
   const pauseForManualControl = () => {
     isInteractingRef.current = true;
-    if (resumeTimerRef.current !== null) {
-      window.clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = null;
-    }
   };
 
-  const scheduleAutoResume = () => {
+  const resumeAutoSweepImmediately = () => {
     if (prefersReducedMotion || isAutoPaused) return;
-    if (resumeTimerRef.current !== null) {
-      window.clearTimeout(resumeTimerRef.current);
-    }
-    resumeTimerRef.current = window.setTimeout(() => {
-      // Sync phase to the exact resting split so resume has zero jump
-      const normalized = clamp((splitRef.current - SWEEP_MID) / SWEEP_AMPLITUDE, -1, 1);
-      phaseRef.current = Math.asin(normalized);
-      isInteractingRef.current = false;
-      resumeTimerRef.current = null;
-    }, RESUME_IDLE_MS);
+    const normalized = clamp((splitRef.current - SWEEP_MID) / SWEEP_AMPLITUDE, -1, 1);
+    phaseRef.current = Math.asin(normalized);
+    isInteractingRef.current = false;
   };
 
   const updateFromClientX = (clientX: number) => {
@@ -278,7 +257,7 @@ export function EktpSimulator() {
     ) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    scheduleAutoResume();
+    resumeAutoSweepImmediately();
   };
 
   const handleSliderKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -301,7 +280,6 @@ export function EktpSimulator() {
       e.preventDefault();
       pauseForManualControl();
       setSplit(next);
-      scheduleAutoResume();
     }
   };
 
@@ -407,7 +385,7 @@ export function EktpSimulator() {
             aria-valuetext={`${roundedSplit}% foto mentah`}
             onKeyDown={handleSliderKeyDown}
             onFocus={pauseForManualControl}
-            onBlur={scheduleAutoResume}
+            onBlur={resumeAutoSweepImmediately}
             style={{ left: `${splitPercent}%` }}
             className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[44px] h-[44px] rounded-full bg-[var(--accent-yellow)] border-2 border-[var(--brand-navy)] shadow-[var(--shadow-popover)] flex items-center justify-center cursor-ew-resize transition-transform hover:scale-105"
           >
