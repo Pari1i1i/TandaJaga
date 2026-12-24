@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { AuthPage } from "./pages/AuthPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { LandingPage } from "./pages/LandingPage";
 import { StudioPage } from "./pages/StudioPage";
 import { WorkspacePlaceholderPage } from "./pages/WorkspacePlaceholderPage";
@@ -26,11 +27,7 @@ export function AppRoutes() {
         path="/dashboard"
         element={
           <ProtectedRoute allowedRoles={["owner"]}>
-            <WorkspacePlaceholderPage
-              title="Dashboard Owner"
-              description="Riwayat distribusi dokumen, tombol Kill Switch (Cabut Akses), kode QR, dan Live Activity Feed (SSE) akan tersedia pada tahap integrasi distribusi."
-              nextPhase="BE-4 & FE-3"
-            />
+            <DashboardPage />
           </ProtectedRoute>
         }
       />

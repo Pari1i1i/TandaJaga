@@ -56,6 +56,22 @@ describe("AuthPage", () => {
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [],
+            pagination: { page: 1, limit: 6, total: 0, total_pages: 1 },
+            summary: {
+              total_distributions: 0,
+              active_links: 0,
+              protected_exports: 0,
+              alert_count: 0,
+            },
+            recent_events: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
       );
 
     renderAt("/login");
@@ -70,9 +86,9 @@ describe("AuthPage", () => {
     await user.click(screen.getByRole("button", { name: "Masuk ke Dashboard" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Dashboard Owner" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Kendali Dokumen" })).toBeInTheDocument();
     });
-    expect(screen.getAllByText("Fachri Hidayat").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Fachri").length).toBeGreaterThan(0);
   });
 
   it("logs in blind admin and redirects to /admin on login", async () => {

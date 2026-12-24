@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Artwork" clip-path="url(#clip0_0_324)">
+<path id="Vector" d="M34 0H14C6.26801 0 0 6.26801 0 14V34C0 41.732 6.26801 48 14 48H34C41.732 48 48 41.732 48 34V14C48 6.26801 41.732 0 34 0Z" fill="#FEF2F2"/>
+<path id="Vector_2" d="M18 21V16C18 12.6863 20.6863 10 24 10C27.3137 10 30 12.6863 30 16V21" stroke-width="2.3" stroke-linecap="round" stroke="#0F172A"/>
+<path id="Vector_3" d="M30 21H18C15.2386 21 13 23.2386 13 26V33C13 35.7614 15.2386 38 18 38H30C32.7614 38 35 35.7614 35 33V26C35 23.2386 32.7614 21 30 21Z" fill="#DC2626" stroke-width="2" stroke="#0F172A"/>
+<path id="Vector_4" d="M19 31.3C19.9941 31.3 20.8 30.4941 20.8 29.5C20.8 28.5059 19.9941 27.7 19 27.7C18.0059 27.7 17.2 28.5059 17.2 29.5C17.2 30.4941 18.0059 31.3 19 31.3Z" fill="white"/>
+<path id="Vector_5" d="M24 31.3C24.9941 31.3 25.8 30.4941 25.8 29.5C25.8 28.5059 24.9941 27.7 24 27.7C23.0059 27.7 22.2 28.5059 22.2 29.5C22.2 30.4941 23.0059 31.3 24 31.3Z" fill="white"/>
+<path id="Vector_6" d="M29 31.3C29.9941 31.3 30.8 30.4941 30.8 29.5C30.8 28.5059 29.9941 27.7 29 27.7C28.0059 27.7 27.2 28.5059 27.2 29.5C27.2 30.4941 28.0059 31.3 29 31.3Z" fill="#FACC15"/>
+</g>
+<defs>
+<clipPath id="clip0_0_324">
+<rect width="48" height="48" fill="white"/>
+</clipPath>
+</defs>
+</svg>
