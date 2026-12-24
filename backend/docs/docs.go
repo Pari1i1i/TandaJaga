@@ -231,6 +231,287 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/studio/controlled-link": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Membersihkan EXIF, membakar sensor piksel permanen, mengenkripsi berkas dengan envelope AES-256-GCM ke vault lokal, dan mengembalikan tautan terkendali, Tracking ID, serta QR Code.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Studio"
+                ],
+                "summary": "Buat tautan terkendali (Controlled Link) terenkripsi AES-256-GCM",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Berkas gambar JPEG atau PNG (maks 10 MB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Nama penerima dokumen",
+                        "name": "recipient_name",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tujuan pengiriman dokumen",
+                        "name": "purpose",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tipe dokumen: ektp_flat, ektp_selfie, general",
+                        "name": "doc_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mode watermark dinamis: formal atau full_protection",
+                        "name": "context_mode",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array koordinat kotak sensor terstandardisasi [0..1]",
+                        "name": "redactions",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Batas kuota buka (1 sampai 20, default 1)",
+                        "name": "max_views",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Masa berlaku tautan dalam jam (1 sampai 168, default 24)",
+                        "name": "expires_in_hours",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "PIN opsional 4 sampai 8 digit angka",
+                        "name": "pin",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/studio.ControlledLinkResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/studio/export": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Memproses 1 sampai 5 berkas gambar di memori tanpa menyimpan ke server: hapus EXIF total, smart resize, sensor piksel permanen, cetak watermark kontekstual + Tracking ID, dan kembalikan berkas JPG atau PDF gabungan beserta header X-Tracking-Id dan X-File-Sha256.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "Studio"
+                ],
+                "summary": "Ekspor dokumen terproteksi (Zero-Retention di RAM)",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "1 sampai 5 berkas gambar JPEG atau PNG",
+                        "name": "files",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Nama penerima dokumen",
+                        "name": "recipient_name",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tujuan pengiriman dokumen",
+                        "name": "purpose",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tipe dokumen: ektp_flat, ektp_selfie, general",
+                        "name": "doc_type",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mode watermark: formal (ramah OCR) atau full_protection",
+                        "name": "context_mode",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Format keluaran: image_jpeg, pdf_single, atau pdf_merged",
+                        "name": "output_format",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON array koordinat kotak sensor terstandardisasi [0..1]",
+                        "name": "redactions",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        },
+                        "headers": {
+                            "X-File-Sha256": {
+                                "type": "string",
+                                "description": "Hash SHA-256 berkas keluaran"
+                            },
+                            "X-Tracking-Id": {
+                                "type": "string",
+                                "description": "Kode pelacakan unik dokumen"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/studio/inspect": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Memvalidasi berkas JPEG/PNG (maksimal 10 MB) dan membaca daftar metadata EXIF (GPS, kamera, waktu, orientasi) langsung di memori tanpa menyimpan file ke server.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Studio"
+                ],
+                "summary": "Inspeksi magic bytes dan metadata EXIF gambar",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Berkas gambar JPEG atau PNG (maks 10 MB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/media.InspectResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -323,6 +604,102 @@ const docTemplate = `{
                 "status": {
                     "type": "string",
                     "example": "ok"
+                }
+            }
+        },
+        "media.ExifFinding": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "example": "Lokasi GPS"
+                },
+                "label": {
+                    "type": "string",
+                    "example": "Koordinat GPS"
+                },
+                "value": {
+                    "type": "string",
+                    "example": "-6.20880, 106.84560"
+                }
+            }
+        },
+        "media.InspectResult": {
+            "type": "object",
+            "properties": {
+                "findings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/media.ExifFinding"
+                    }
+                },
+                "has_exif": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "height": {
+                    "type": "integer",
+                    "example": 808
+                },
+                "mime_type": {
+                    "type": "string",
+                    "example": "image/jpeg"
+                },
+                "orientation": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "size_bytes": {
+                    "type": "integer",
+                    "example": 245120
+                },
+                "stripped_categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "width": {
+                    "type": "integer",
+                    "example": 1280
+                }
+            }
+        },
+        "studio.ControlledLinkResponse": {
+            "type": "object",
+            "properties": {
+                "distribution_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "max_views": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "qr_code_data_url": {
+                    "type": "string",
+                    "example": "data:image/png;base64,..."
+                },
+                "requires_pin": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "share_url": {
+                    "type": "string",
+                    "example": "http://localhost:5173/s/abcdef123456"
+                },
+                "stripped_exif_categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tracking_id": {
+                    "type": "string",
+                    "example": "TJ-8K2M-9P1Q"
                 }
             }
         }

@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
+	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
@@ -15,7 +16,9 @@ type Dependencies struct {
 	DB             DBPinger
 	FrontendOrigin string
 	AuthHandler    *auth.Handler
+	StudioHandler  *studio.Handler
 	SessionStore   middleware.SessionLookup
+	Auditor        middleware.AuditWriter
 	AuthRateLimit  *middleware.RateLimiter
 }
 
@@ -63,6 +66,16 @@ func NewRouter(deps Dependencies) http.Handler {
 						prot.Post("/logout", deps.AuthHandler.HandleLogout)
 					})
 				}
+			})
+		}
+
+		if deps.StudioHandler != nil && deps.SessionStore != nil {
+			api.Route("/studio", func(sr chi.Router) {
+				sr.Use(middleware.RequireAuth(deps.SessionStore))
+				sr.Use(middleware.RequireRole("owner", deps.Auditor))
+				sr.Post("/inspect", deps.StudioHandler.HandleInspect)
+				sr.Post("/export", deps.StudioHandler.HandleExport)
+				sr.Post("/controlled-link", deps.StudioHandler.HandleControlledLink)
 			})
 		}
 	})

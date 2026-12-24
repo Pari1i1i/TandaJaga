@@ -16,6 +16,8 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/httpapi"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
+	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
+	"github.com/stellaray/tandajaga/backend/internal/vault"
 )
 
 // @title TandaJaga API
@@ -58,16 +60,27 @@ func main() {
 		}
 	}
 
+	vaultStore, err := vault.NewStore(cfg.VaultDir)
+	if err != nil {
+		log.Fatalf("init vault store: %v", err)
+	}
+
 	authRepo := auth.NewRepository(pool)
 	authSvc := auth.NewService(authRepo)
 	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure)
 	authLimiter := middleware.NewRateLimiter(20, time.Minute)
 
+	studioRepo := studio.NewRepository(pool)
+	studioSvc := studio.NewService(studioRepo, vaultStore, cfg.MasterKEK, cfg.PublicBaseURL)
+	studioHandler := studio.NewHandler(studioSvc)
+
 	router := httpapi.NewRouter(httpapi.Dependencies{
 		DB:             pool,
 		FrontendOrigin: cfg.FrontendOrigin,
 		AuthHandler:    authHandler,
+		StudioHandler:  studioHandler,
 		SessionStore:   authRepo,
+		Auditor:        authRepo,
 		AuthRateLimit:  authLimiter,
 	})
 
