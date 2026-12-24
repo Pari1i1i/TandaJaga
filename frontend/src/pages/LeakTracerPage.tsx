@@ -304,8 +304,7 @@ export function LeakTracerPage() {
                 aria-label="Kode Tracking ID"
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-                placeholder="TJ-8K2M-9P1Q"
-                className="flex-1 min-h-[48px] rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-4 font-mono text-[15px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:border-[var(--brand-navy)] focus:border-2 focus:outline-none"
+                className="flex-1 min-h-[48px] rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-4 font-mono text-[15px] text-[var(--ink-primary)] focus:border-[var(--brand-navy)] focus:border-2 focus:outline-none"
               />
               <Button
                 type="submit"
