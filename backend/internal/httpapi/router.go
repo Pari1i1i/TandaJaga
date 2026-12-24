@@ -9,7 +9,9 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
 	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
+	"github.com/stellaray/tandajaga/backend/internal/modules/shares"
 	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
+	"github.com/stellaray/tandajaga/backend/internal/modules/tracer"
 	"github.com/stellaray/tandajaga/backend/internal/sse"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
@@ -20,10 +22,13 @@ type Dependencies struct {
 	AuthHandler          *auth.Handler
 	StudioHandler        *studio.Handler
 	DistributionsHandler *distributions.Handler
+	SharesHandler        *shares.Handler
+	TracerHandler        *tracer.Handler
 	SSEHandler           *sse.Handler
 	SessionStore         middleware.SessionLookup
 	Auditor              middleware.AuditWriter
 	AuthRateLimit        *middleware.RateLimiter
+	PublicRateLimit      *middleware.RateLimiter
 }
 
 func NewRouter(deps Dependencies) http.Handler {
@@ -98,6 +103,27 @@ func NewRouter(deps Dependencies) http.Handler {
 				er.Use(middleware.RequireAuth(deps.SessionStore))
 				er.Use(middleware.RequireRole("owner", deps.Auditor))
 				er.Get("/stream", deps.SSEHandler.HandleStream)
+			})
+		}
+
+		if deps.TracerHandler != nil && deps.SessionStore != nil {
+			api.Route("/leak-tracer", func(tr chi.Router) {
+				tr.Use(middleware.RequireAuth(deps.SessionStore))
+				tr.Use(middleware.RequireRole("owner", deps.Auditor))
+				tr.Post("/search", deps.TracerHandler.HandleSearch)
+			})
+		}
+
+		if deps.SharesHandler != nil {
+			api.Route("/public/shares/{token}", func(pr chi.Router) {
+				pr.Get("/meta", deps.SharesHandler.HandleMeta)
+				pr.Group(func(ur chi.Router) {
+					if deps.PublicRateLimit != nil {
+						ur.Use(deps.PublicRateLimit.Middleware)
+					}
+					ur.Post("/unlock", deps.SharesHandler.HandleUnlock)
+				})
+				pr.Get("/view", deps.SharesHandler.HandleView)
 			})
 		}
 	})

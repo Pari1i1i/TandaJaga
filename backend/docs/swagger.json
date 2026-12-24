@@ -468,6 +468,235 @@
                 }
             }
         },
+        "/leak-tracer/search": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Mencocokkan Tracking ID dari watermark atau menghitung hash SHA-256 berkas yang diunggah langsung di memori (tanpa menyimpan file) terhadap riwayat distribusi milik Owner.",
+                "consumes": [
+                    "application/json",
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tracer"
+                ],
+                "summary": "Lacak sumber kebocoran dokumen via Tracking ID atau SHA-256 berkas",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Kode Tracking ID (contoh: TJ-8K2M-9P1Q)",
+                        "name": "tracking_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Berkas bocor untuk pencocokan SHA-256 di RAM (maks 10 MB)",
+                        "name": "file",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tracer.SearchResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/public/shares/{token}/meta": {
+            "get": {
+                "description": "Mengembalikan status turunan tautan, informasi penerima dan keperluan, sisa kuota, serta status PIN tanpa mengurangi kuota buka sehingga aman dari bot crawler pratinjau tautan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Guest"
+                ],
+                "summary": "Gerbang informasi tautan terkendali (Anti-Bot, tidak mengurangi kuota)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Token tautan berbagi",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/shares.ShareMetaResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/public/shares/{token}/unlock": {
+            "post": {
+                "description": "Memverifikasi konfirmasi manusia dan PIN (jika aktif) dalam transaksi database atomic, mengurangi kuota atau mengunci otomatis setelah 3x salah PIN, mengirim notifikasi SSE ke Owner, dan menerbitkan view_ticket sekali pakai (TTL 60 detik).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Guest"
+                ],
+                "summary": "Buka kunci tautan terkendali secara atomic dan terbitkan tiket 1x pakai",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Token tautan berbagi",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Konfirmasi manusia dan PIN opsional",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/shares.UnlockRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/shares.UnlockResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/public/shares/{token}/view": {
+            "get": {
+                "description": "Memvalidasi dan menghanguskan view_ticket sekali pakai, mendekripsi ciphertext dokumen sementara di RAM, mencetak watermark dinamis beserta waktu akses aktual, dan mengembalikan gambar JPEG tanpa cache.",
+                "produces": [
+                    "image/jpeg"
+                ],
+                "tags": [
+                    "Guest"
+                ],
+                "summary": "Stream gambar dokumen ber-watermark dinamis menggunakan tiket 1x pakai",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Token tautan berbagi",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tiket sekali pakai dari endpoint unlock",
+                        "name": "ticket",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/studio/controlled-link": {
             "post": {
                 "security": [
@@ -1212,6 +1441,116 @@
                 }
             }
         },
+        "shares.ShareMetaResponse": {
+            "type": "object",
+            "properties": {
+                "can_unlock": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "failed_pin_attempts": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "max_pin_attempts": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "max_views": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "purpose": {
+                    "type": "string",
+                    "example": "Lamaran Kerja"
+                },
+                "recipient_name": {
+                    "type": "string",
+                    "example": "HRD PT Nusantara"
+                },
+                "remaining_views": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "requires_pin": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "revoked_at": {
+                    "type": "string"
+                },
+                "sender_name": {
+                    "type": "string",
+                    "example": "Fachri Hidayat"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                },
+                "views_used": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "shares.UnlockRequest": {
+            "type": "object",
+            "properties": {
+                "human_confirmed": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "pin": {
+                    "type": "string",
+                    "example": "4821"
+                }
+            }
+        },
+        "shares.UnlockResponse": {
+            "type": "object",
+            "properties": {
+                "expires_in_seconds": {
+                    "type": "integer",
+                    "example": 60
+                },
+                "max_views": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "purpose": {
+                    "type": "string",
+                    "example": "Lamaran Kerja"
+                },
+                "recipient_name": {
+                    "type": "string",
+                    "example": "HRD PT Nusantara"
+                },
+                "remaining_views": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "tracking_id": {
+                    "type": "string",
+                    "example": "TJ-8K2M-9P1Q"
+                },
+                "view_ticket": {
+                    "type": "string"
+                },
+                "view_url": {
+                    "type": "string"
+                },
+                "viewed_at": {
+                    "type": "string"
+                },
+                "views_used": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
         "studio.ControlledLinkResponse": {
             "type": "object",
             "properties": {
@@ -1247,6 +1586,28 @@
                 "tracking_id": {
                     "type": "string",
                     "example": "TJ-8K2M-9P1Q"
+                }
+            }
+        },
+        "tracer.SearchResponse": {
+            "type": "object",
+            "properties": {
+                "computed_sha256": {
+                    "type": "string"
+                },
+                "match_method": {
+                    "type": "string",
+                    "example": "tracking_id"
+                },
+                "matched": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "query_tracking_id": {
+                    "type": "string"
+                },
+                "result": {
+                    "$ref": "#/definitions/distributions.DistributionDetailResponse"
                 }
             }
         }

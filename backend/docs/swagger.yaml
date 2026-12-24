@@ -326,6 +326,85 @@ definitions:
         example: 1280
         type: integer
     type: object
+  shares.ShareMetaResponse:
+    properties:
+      can_unlock:
+        example: true
+        type: boolean
+      expires_at:
+        type: string
+      failed_pin_attempts:
+        example: 0
+        type: integer
+      max_pin_attempts:
+        example: 3
+        type: integer
+      max_views:
+        example: 3
+        type: integer
+      purpose:
+        example: Lamaran Kerja
+        type: string
+      recipient_name:
+        example: HRD PT Nusantara
+        type: string
+      remaining_views:
+        example: 2
+        type: integer
+      requires_pin:
+        example: true
+        type: boolean
+      revoked_at:
+        type: string
+      sender_name:
+        example: Fachri Hidayat
+        type: string
+      status:
+        example: active
+        type: string
+      views_used:
+        example: 1
+        type: integer
+    type: object
+  shares.UnlockRequest:
+    properties:
+      human_confirmed:
+        example: true
+        type: boolean
+      pin:
+        example: "4821"
+        type: string
+    type: object
+  shares.UnlockResponse:
+    properties:
+      expires_in_seconds:
+        example: 60
+        type: integer
+      max_views:
+        example: 3
+        type: integer
+      purpose:
+        example: Lamaran Kerja
+        type: string
+      recipient_name:
+        example: HRD PT Nusantara
+        type: string
+      remaining_views:
+        example: 2
+        type: integer
+      tracking_id:
+        example: TJ-8K2M-9P1Q
+        type: string
+      view_ticket:
+        type: string
+      view_url:
+        type: string
+      viewed_at:
+        type: string
+      views_used:
+        example: 1
+        type: integer
+    type: object
   studio.ControlledLinkResponse:
     properties:
       distribution_id:
@@ -352,6 +431,21 @@ definitions:
       tracking_id:
         example: TJ-8K2M-9P1Q
         type: string
+    type: object
+  tracer.SearchResponse:
+    properties:
+      computed_sha256:
+        type: string
+      match_method:
+        example: tracking_id
+        type: string
+      matched:
+        example: true
+        type: boolean
+      query_tracking_id:
+        type: string
+      result:
+        $ref: '#/definitions/distributions.DistributionDetailResponse'
     type: object
 info:
   contact: {}
@@ -673,6 +767,168 @@ paths:
       summary: Cek status server dan database
       tags:
       - Health
+  /leak-tracer/search:
+    post:
+      consumes:
+      - application/json
+      - multipart/form-data
+      description: Mencocokkan Tracking ID dari watermark atau menghitung hash SHA-256
+        berkas yang diunggah langsung di memori (tanpa menyimpan file) terhadap riwayat
+        distribusi milik Owner.
+      parameters:
+      - description: 'Kode Tracking ID (contoh: TJ-8K2M-9P1Q)'
+        in: formData
+        name: tracking_id
+        type: string
+      - description: Berkas bocor untuk pencocokan SHA-256 di RAM (maks 10 MB)
+        in: formData
+        name: file
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/tracer.SearchResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      - CSRFToken: []
+      summary: Lacak sumber kebocoran dokumen via Tracking ID atau SHA-256 berkas
+      tags:
+      - Tracer
+  /public/shares/{token}/meta:
+    get:
+      description: Mengembalikan status turunan tautan, informasi penerima dan keperluan,
+        sisa kuota, serta status PIN tanpa mengurangi kuota buka sehingga aman dari
+        bot crawler pratinjau tautan.
+      parameters:
+      - description: Token tautan berbagi
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/shares.ShareMetaResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Gerbang informasi tautan terkendali (Anti-Bot, tidak mengurangi kuota)
+      tags:
+      - Guest
+  /public/shares/{token}/unlock:
+    post:
+      consumes:
+      - application/json
+      description: Memverifikasi konfirmasi manusia dan PIN (jika aktif) dalam transaksi
+        database atomic, mengurangi kuota atau mengunci otomatis setelah 3x salah
+        PIN, mengirim notifikasi SSE ke Owner, dan menerbitkan view_ticket sekali
+        pakai (TTL 60 detik).
+      parameters:
+      - description: Token tautan berbagi
+        in: path
+        name: token
+        required: true
+        type: string
+      - description: Konfirmasi manusia dan PIN opsional
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/shares.UnlockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/shares.UnlockResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Buka kunci tautan terkendali secara atomic dan terbitkan tiket 1x pakai
+      tags:
+      - Guest
+  /public/shares/{token}/view:
+    get:
+      description: Memvalidasi dan menghanguskan view_ticket sekali pakai, mendekripsi
+        ciphertext dokumen sementara di RAM, mencetak watermark dinamis beserta waktu
+        akses aktual, dan mengembalikan gambar JPEG tanpa cache.
+      parameters:
+      - description: Token tautan berbagi
+        in: path
+        name: token
+        required: true
+        type: string
+      - description: Tiket sekali pakai dari endpoint unlock
+        in: query
+        name: ticket
+        required: true
+        type: string
+      produces:
+      - image/jpeg
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Stream gambar dokumen ber-watermark dinamis menggunakan tiket 1x pakai
+      tags:
+      - Guest
   /studio/controlled-link:
     post:
       consumes:

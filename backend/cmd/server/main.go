@@ -17,7 +17,9 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
 	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
+	"github.com/stellaray/tandajaga/backend/internal/modules/shares"
 	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
+	"github.com/stellaray/tandajaga/backend/internal/modules/tracer"
 	"github.com/stellaray/tandajaga/backend/internal/sse"
 	"github.com/stellaray/tandajaga/backend/internal/vault"
 )
@@ -84,16 +86,29 @@ func main() {
 	distSvc := distributions.NewService(distRepo, vaultStore, sseBroker, cfg.MasterKEK, cfg.PublicBaseURL)
 	distHandler := distributions.NewHandler(distSvc)
 
+	ticketStore := shares.NewViewTicketStore(60 * time.Second)
+	sharesRepo := shares.NewRepository(pool)
+	sharesSvc := shares.NewService(sharesRepo, vaultStore, ticketStore, sseBroker, cfg.MasterKEK)
+	sharesHandler := shares.NewHandler(sharesSvc, authRepo, authRepo)
+	publicLimiter := middleware.NewRateLimiter(30, time.Minute)
+
+	tracerRepo := tracer.NewRepository(pool, distRepo)
+	tracerSvc := tracer.NewService(tracerRepo)
+	tracerHandler := tracer.NewHandler(tracerSvc)
+
 	router := httpapi.NewRouter(httpapi.Dependencies{
 		DB:                   pool,
 		FrontendOrigin:       cfg.FrontendOrigin,
 		AuthHandler:          authHandler,
 		StudioHandler:        studioHandler,
 		DistributionsHandler: distHandler,
+		SharesHandler:        sharesHandler,
+		TracerHandler:        tracerHandler,
 		SSEHandler:           sseHandler,
 		SessionStore:         authRepo,
 		Auditor:              authRepo,
 		AuthRateLimit:        authLimiter,
+		PublicRateLimit:      publicLimiter,
 	})
 
 	srv := &http.Server{
