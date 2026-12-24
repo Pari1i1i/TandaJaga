@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mascot/Jaga">
+<path id="Vector" d="M54 27C54 16 64 11 80 11C96 11 106 16 106 27C106 36 96 42 92 48C90 52 92 57 96 62H64C68 57 70 52 68 48C64 42 54 36 54 27Z" fill="#F5C438"/>
+<path id="Vector_2" d="M100 60H60C58.8954 60 58 60.8954 58 62V64C58 65.1046 58.8954 66 60 66H100C101.105 66 102 65.1046 102 64V62C102 60.8954 101.105 60 100 60Z" fill="#E5B324"/>
+<path id="Vector_3" d="M124 65H36C28.268 65 22 71.268 22 79V111C22 118.732 28.268 125 36 125H124C131.732 125 138 118.732 138 111V79C138 71.268 131.732 65 124 65Z" fill="#13233A"/>
+<path id="Vector_4" d="M127 128H33C31.3431 128 30 129.343 30 131C30 132.657 31.3431 134 33 134H127C128.657 134 130 132.657 130 131C130 129.343 128.657 128 127 128Z" fill="#CBD5E1"/>
+<path id="Vector_5" d="M46 98C49 87 67 87 70 98" stroke-width="5.5" stroke-linecap="round" stroke="white"/>
+<path id="Vector_6" d="M90 98C93 87 111 87 114 98" stroke-width="5.5" stroke-linecap="round" stroke="white"/>
+<path id="Vector_7" d="M138.5 137H21.5C18.4624 137 16 139.462 16 142.5C16 145.538 18.4624 148 21.5 148H138.5C141.538 148 144 145.538 144 142.5C144 139.462 141.538 137 138.5 137Z" fill="#15803D"/>
+</g>
+</svg>

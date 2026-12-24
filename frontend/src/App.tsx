@@ -3,7 +3,9 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { GuestViewerPage } from "./pages/GuestViewerPage";
 import { LandingPage } from "./pages/LandingPage";
+import { LeakTracerPage } from "./pages/LeakTracerPage";
 import { StudioPage } from "./pages/StudioPage";
 import { WorkspacePlaceholderPage } from "./pages/WorkspacePlaceholderPage";
 
@@ -13,6 +15,7 @@ export function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="/s/:token" element={<GuestViewerPage />} />
 
       <Route
         path="/studio"
@@ -36,11 +39,7 @@ export function AppRoutes() {
         path="/tracer"
         element={
           <ProtectedRoute allowedRoles={["owner"]}>
-            <WorkspacePlaceholderPage
-              title="Leak Tracer"
-              description="Pelacakan kebocoran dokumen melalui kode Tracking ID maupun pencocokan hash SHA-256 akan aktif setelah modul Guest Viewer dan Leak Tracer selesai."
-              nextPhase="BE-5 & FE-4"
-            />
+            <LeakTracerPage />
           </ProtectedRoute>
         }
       />
