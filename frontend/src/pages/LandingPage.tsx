@@ -54,17 +54,17 @@ const ANATOMY_CARDS = [
 const ROLE_ROWS = [
   {
     role: "Pemilik",
-    pillClass: "bg-[#f5c438]/[0.18] text-[#f5c438]",
+    accentClass: "text-[#f5c438]",
     description: "Memegang kunci penuh dan tombol Cabut Akses kapan saja.",
   },
   {
     role: "Penerima",
-    pillClass: "bg-[#60a5fa]/[0.18] text-[#93c5fd]",
+    accentClass: "text-[#93c5fd]",
     description: "Melihat dokumen sesuai kuota tanpa menerima file mentah.",
   },
   {
     role: "Admin",
-    pillClass: "bg-[#a78bfa]/[0.22] text-[#c4b5fd]",
+    accentClass: "text-[#c4b5fd]",
     description: "Hanya memantau grafik sistem, akses berkas tertutup otomatis.",
   },
 ] as const;
@@ -337,23 +337,23 @@ export function LandingPage() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-3.5">
+                <dl className="divide-y divide-white/15 border-t border-b border-white/15">
                   {ROLE_ROWS.map((row) => (
                     <div
                       key={row.role}
-                      className="bg-white/[0.06] border border-white/[0.14] rounded-[16px] px-5 py-4 flex items-center gap-4"
+                      className="py-4 sm:py-5 grid grid-cols-1 sm:grid-cols-[108px_1fr] gap-1 sm:gap-5 items-baseline"
                     >
-                      <span
-                        className={`shrink-0 w-[96px] sm:w-[104px] h-[28px] rounded-full inline-flex items-center justify-center font-sans text-[12px] font-semibold ${row.pillClass}`}
+                      <dt
+                        className={`font-sans text-[14px] leading-[20px] font-semibold tracking-[-0.01em] ${row.accentClass}`}
                       >
                         {row.role}
-                      </span>
-                      <p className="font-sans text-[14px] leading-[21px] text-[#e2e8f0]">
+                      </dt>
+                      <dd className="font-sans text-[14px] leading-[22px] text-[#cbd5e1]">
                         {row.description}
-                      </p>
+                      </dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
 
               <div className="hidden lg:flex lg:col-span-7 bg-[var(--bg-surface)] rounded-[28px] p-6 shadow-[0_24px_56px_-12px_rgba(0,0,0,0.28)] items-center justify-center">
