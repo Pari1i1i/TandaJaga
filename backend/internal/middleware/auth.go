@@ -47,6 +47,10 @@ type AuditWriter interface {
 	RecordSecurityEvent(ctx context.Context, ev SecurityEvent) error
 }
 
+func WithAuthUser(ctx context.Context, user *AuthUser) context.Context {
+	return context.WithValue(ctx, authUserCtxKey, user)
+}
+
 func UserFromContext(ctx context.Context) *AuthUser {
 	u, _ := ctx.Value(authUserCtxKey).(*AuthUser)
 	return u

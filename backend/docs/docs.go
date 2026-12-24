@@ -206,6 +206,249 @@ const docTemplate = `{
                 }
             }
         },
+        "/distributions": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Mengembalikan daftar distribusi (Controlled Link \u0026 Protected Export) milik Owner yang sedang masuk, mendukung filter mode, status turunan, pencarian, paginasi, serta ringkasan dashboard dan aktivitas terbaru.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Daftar riwayat distribusi dokumen milik Owner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter mode: controlled_link atau protected_export",
+                        "name": "mode",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter status: active, exhausted, expired, locked, revoked, exported",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cari penerima, keperluan, atau Tracking ID",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Nomor halaman (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Jumlah item per halaman (default 20, maks 50)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Sertakan ringkasan KPI dan aktivitas terbaru",
+                        "name": "include_summary",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/distributions.ListDistributionsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/distributions/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Mengembalikan rincian satu distribusi milik Owner termasuk area sensor, metadata EXIF yang dihapus, riwayat akses, serta tautan berbagi dan kode QR apabila tautan terkendali masih berstatus active.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Detail lengkap distribusi, EXIF terhapus, log akses, dan QR aktif",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "UUID distribusi",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/distributions.DistributionDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/distributions/{id}/revoke": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "CSRFToken": []
+                    }
+                ],
+                "description": "Mencabut akses Controlled Link secara permanen, menghapus ciphertext dari vault, mencatat access_logs dan security_audit_logs, serta mengirim notifikasi SSE revoked secara real-time.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Kill Switch instan untuk mencabut tautan terkendali",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "UUID distribusi",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/distributions.RevokeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/events/stream": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Membuka koneksi Server-Sent Events (text/event-stream) bagi Owner untuk menerima notifikasi langsung saat tautan dibuat, dibuka penerima, gagal PIN, terkunci otomatis, atau dicabut.",
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Stream SSE notifikasi akses dan keamanan real-time",
+                "responses": {
+                    "200": {
+                        "description": "Event stream (text/event-stream)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "description": "Memeriksa kesiapan layanan API TandaJaga dan konektivitas PostgreSQL.",
@@ -575,6 +818,329 @@ const docTemplate = `{
                 "role": {
                     "type": "string",
                     "example": "owner"
+                }
+            }
+        },
+        "distributions.AccessLogItem": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "device_label": {
+                    "type": "string"
+                },
+                "event_type": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "ip_masked": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "distributions.ActivityEvent": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "device_label": {
+                    "type": "string",
+                    "example": "Dari perangkat HP"
+                },
+                "distribution_id": {
+                    "type": "string"
+                },
+                "event_type": {
+                    "type": "string",
+                    "example": "unlocked"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "recipient_name": {
+                    "type": "string",
+                    "example": "HRD PT Nusantara"
+                },
+                "tracking_id": {
+                    "type": "string",
+                    "example": "TJ-8K2M-9P1Q"
+                }
+            }
+        },
+        "distributions.DashboardSummary": {
+            "type": "object",
+            "properties": {
+                "active_links": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "alert_count": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "protected_exports": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "total_distributions": {
+                    "type": "integer",
+                    "example": 4
+                }
+            }
+        },
+        "distributions.DistributionDetailResponse": {
+            "type": "object",
+            "properties": {
+                "access_logs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/distributions.AccessLogItem"
+                    }
+                },
+                "context_mode": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "document_title": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "failed_pin_attempts": {
+                    "type": "integer"
+                },
+                "height_px": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "max_pin_attempts": {
+                    "type": "integer"
+                },
+                "max_views": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "original_mime": {
+                    "type": "string"
+                },
+                "output_format": {
+                    "type": "string"
+                },
+                "purpose": {
+                    "type": "string"
+                },
+                "qr_code_data_url": {
+                    "type": "string"
+                },
+                "recipient_name": {
+                    "type": "string"
+                },
+                "redactions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/distributions.RedactionItem"
+                    }
+                },
+                "requires_pin": {
+                    "type": "boolean"
+                },
+                "revoked_at": {
+                    "type": "string"
+                },
+                "sha256_hash": {
+                    "type": "string"
+                },
+                "share_url": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "stripped_exif_categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tracking_id": {
+                    "type": "string"
+                },
+                "views_used": {
+                    "type": "integer"
+                },
+                "width_px": {
+                    "type": "integer"
+                }
+            }
+        },
+        "distributions.DistributionItem": {
+            "type": "object",
+            "properties": {
+                "context_mode": {
+                    "type": "string",
+                    "example": "formal"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "failed_pin_attempts": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "max_pin_attempts": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "max_views": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "mode": {
+                    "type": "string",
+                    "example": "controlled_link"
+                },
+                "output_format": {
+                    "type": "string",
+                    "example": "live_stream"
+                },
+                "purpose": {
+                    "type": "string",
+                    "example": "Lamaran Kerja Staf IT"
+                },
+                "recipient_name": {
+                    "type": "string",
+                    "example": "HRD PT Nusantara"
+                },
+                "requires_pin": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "revoked_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                },
+                "tracking_id": {
+                    "type": "string",
+                    "example": "TJ-8K2M-9P1Q"
+                },
+                "views_used": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "distributions.ListDistributionsResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/distributions.DistributionItem"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/distributions.PaginationMeta"
+                },
+                "recent_events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/distributions.ActivityEvent"
+                    }
+                },
+                "summary": {
+                    "$ref": "#/definitions/distributions.DashboardSummary"
+                }
+            }
+        },
+        "distributions.PaginationMeta": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "total_pages": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "distributions.RedactionItem": {
+            "type": "object",
+            "properties": {
+                "field_label": {
+                    "type": "string"
+                },
+                "norm_h": {
+                    "type": "number"
+                },
+                "norm_w": {
+                    "type": "number"
+                },
+                "norm_x": {
+                    "type": "number"
+                },
+                "norm_y": {
+                    "type": "number"
+                }
+            }
+        },
+        "distributions.RevokeResponse": {
+            "type": "object",
+            "properties": {
+                "already_revoked": {
+                    "type": "boolean"
+                },
+                "distribution_id": {
+                    "type": "string"
+                },
+                "revoked_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "revoked"
+                },
+                "tracking_id": {
+                    "type": "string"
+                },
+                "vault_purged": {
+                    "type": "boolean"
                 }
             }
         },

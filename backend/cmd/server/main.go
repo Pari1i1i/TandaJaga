@@ -16,7 +16,9 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/httpapi"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
+	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
 	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
+	"github.com/stellaray/tandajaga/backend/internal/sse"
 	"github.com/stellaray/tandajaga/backend/internal/vault"
 )
 
@@ -70,18 +72,28 @@ func main() {
 	authHandler := auth.NewHandler(authSvc, cfg.CookieSecure)
 	authLimiter := middleware.NewRateLimiter(20, time.Minute)
 
+	sseBroker := sse.NewBroker()
+	sseHandler := sse.NewHandler(sseBroker, 25*time.Second)
+
 	studioRepo := studio.NewRepository(pool)
 	studioSvc := studio.NewService(studioRepo, vaultStore, cfg.MasterKEK, cfg.PublicBaseURL)
+	studioSvc.SetEventBroker(sseBroker)
 	studioHandler := studio.NewHandler(studioSvc)
 
+	distRepo := distributions.NewRepository(pool)
+	distSvc := distributions.NewService(distRepo, vaultStore, sseBroker, cfg.MasterKEK, cfg.PublicBaseURL)
+	distHandler := distributions.NewHandler(distSvc)
+
 	router := httpapi.NewRouter(httpapi.Dependencies{
-		DB:             pool,
-		FrontendOrigin: cfg.FrontendOrigin,
-		AuthHandler:    authHandler,
-		StudioHandler:  studioHandler,
-		SessionStore:   authRepo,
-		Auditor:        authRepo,
-		AuthRateLimit:  authLimiter,
+		DB:                   pool,
+		FrontendOrigin:       cfg.FrontendOrigin,
+		AuthHandler:          authHandler,
+		StudioHandler:        studioHandler,
+		DistributionsHandler: distHandler,
+		SSEHandler:           sseHandler,
+		SessionStore:         authRepo,
+		Auditor:              authRepo,
+		AuthRateLimit:        authLimiter,
 	})
 
 	srv := &http.Server{

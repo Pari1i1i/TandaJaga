@@ -8,18 +8,22 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
+	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
 	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
+	"github.com/stellaray/tandajaga/backend/internal/sse"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 type Dependencies struct {
-	DB             DBPinger
-	FrontendOrigin string
-	AuthHandler    *auth.Handler
-	StudioHandler  *studio.Handler
-	SessionStore   middleware.SessionLookup
-	Auditor        middleware.AuditWriter
-	AuthRateLimit  *middleware.RateLimiter
+	DB                   DBPinger
+	FrontendOrigin       string
+	AuthHandler          *auth.Handler
+	StudioHandler        *studio.Handler
+	DistributionsHandler *distributions.Handler
+	SSEHandler           *sse.Handler
+	SessionStore         middleware.SessionLookup
+	Auditor              middleware.AuditWriter
+	AuthRateLimit        *middleware.RateLimiter
 }
 
 func NewRouter(deps Dependencies) http.Handler {
@@ -76,6 +80,24 @@ func NewRouter(deps Dependencies) http.Handler {
 				sr.Post("/inspect", deps.StudioHandler.HandleInspect)
 				sr.Post("/export", deps.StudioHandler.HandleExport)
 				sr.Post("/controlled-link", deps.StudioHandler.HandleControlledLink)
+			})
+		}
+
+		if deps.DistributionsHandler != nil && deps.SessionStore != nil {
+			api.Route("/distributions", func(dr chi.Router) {
+				dr.Use(middleware.RequireAuth(deps.SessionStore))
+				dr.Use(middleware.RequireRole("owner", deps.Auditor))
+				dr.Get("/", deps.DistributionsHandler.HandleList)
+				dr.Get("/{id}", deps.DistributionsHandler.HandleDetail)
+				dr.Post("/{id}/revoke", deps.DistributionsHandler.HandleRevoke)
+			})
+		}
+
+		if deps.SSEHandler != nil && deps.SessionStore != nil {
+			api.Route("/events", func(er chi.Router) {
+				er.Use(middleware.RequireAuth(deps.SessionStore))
+				er.Use(middleware.RequireRole("owner", deps.Auditor))
+				er.Get("/stream", deps.SSEHandler.HandleStream)
 			})
 		}
 	})

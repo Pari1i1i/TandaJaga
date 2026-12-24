@@ -52,6 +52,227 @@ definitions:
         example: owner
         type: string
     type: object
+  distributions.AccessLogItem:
+    properties:
+      created_at:
+        type: string
+      device_label:
+        type: string
+      event_type:
+        type: string
+      id:
+        type: string
+      ip_masked:
+        type: string
+      message:
+        type: string
+    type: object
+  distributions.ActivityEvent:
+    properties:
+      created_at:
+        type: string
+      device_label:
+        example: Dari perangkat HP
+        type: string
+      distribution_id:
+        type: string
+      event_type:
+        example: unlocked
+        type: string
+      id:
+        type: string
+      message:
+        type: string
+      recipient_name:
+        example: HRD PT Nusantara
+        type: string
+      tracking_id:
+        example: TJ-8K2M-9P1Q
+        type: string
+    type: object
+  distributions.DashboardSummary:
+    properties:
+      active_links:
+        example: 1
+        type: integer
+      alert_count:
+        example: 1
+        type: integer
+      protected_exports:
+        example: 1
+        type: integer
+      total_distributions:
+        example: 4
+        type: integer
+    type: object
+  distributions.DistributionDetailResponse:
+    properties:
+      access_logs:
+        items:
+          $ref: '#/definitions/distributions.AccessLogItem'
+        type: array
+      context_mode:
+        type: string
+      created_at:
+        type: string
+      document_title:
+        type: string
+      expires_at:
+        type: string
+      failed_pin_attempts:
+        type: integer
+      height_px:
+        type: integer
+      id:
+        type: string
+      max_pin_attempts:
+        type: integer
+      max_views:
+        type: integer
+      mode:
+        type: string
+      original_mime:
+        type: string
+      output_format:
+        type: string
+      purpose:
+        type: string
+      qr_code_data_url:
+        type: string
+      recipient_name:
+        type: string
+      redactions:
+        items:
+          $ref: '#/definitions/distributions.RedactionItem'
+        type: array
+      requires_pin:
+        type: boolean
+      revoked_at:
+        type: string
+      sha256_hash:
+        type: string
+      share_url:
+        type: string
+      status:
+        type: string
+      stripped_exif_categories:
+        items:
+          type: string
+        type: array
+      tracking_id:
+        type: string
+      views_used:
+        type: integer
+      width_px:
+        type: integer
+    type: object
+  distributions.DistributionItem:
+    properties:
+      context_mode:
+        example: formal
+        type: string
+      created_at:
+        type: string
+      expires_at:
+        type: string
+      failed_pin_attempts:
+        example: 0
+        type: integer
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      max_pin_attempts:
+        example: 3
+        type: integer
+      max_views:
+        example: 3
+        type: integer
+      mode:
+        example: controlled_link
+        type: string
+      output_format:
+        example: live_stream
+        type: string
+      purpose:
+        example: Lamaran Kerja Staf IT
+        type: string
+      recipient_name:
+        example: HRD PT Nusantara
+        type: string
+      requires_pin:
+        example: true
+        type: boolean
+      revoked_at:
+        type: string
+      status:
+        example: active
+        type: string
+      tracking_id:
+        example: TJ-8K2M-9P1Q
+        type: string
+      views_used:
+        example: 1
+        type: integer
+    type: object
+  distributions.ListDistributionsResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/distributions.DistributionItem'
+        type: array
+      pagination:
+        $ref: '#/definitions/distributions.PaginationMeta'
+      recent_events:
+        items:
+          $ref: '#/definitions/distributions.ActivityEvent'
+        type: array
+      summary:
+        $ref: '#/definitions/distributions.DashboardSummary'
+    type: object
+  distributions.PaginationMeta:
+    properties:
+      limit:
+        example: 20
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 4
+        type: integer
+      total_pages:
+        example: 1
+        type: integer
+    type: object
+  distributions.RedactionItem:
+    properties:
+      field_label:
+        type: string
+      norm_h:
+        type: number
+      norm_w:
+        type: number
+      norm_x:
+        type: number
+      norm_y:
+        type: number
+    type: object
+  distributions.RevokeResponse:
+    properties:
+      already_revoked:
+        type: boolean
+      distribution_id:
+        type: string
+      revoked_at:
+        type: string
+      status:
+        example: revoked
+        type: string
+      tracking_id:
+        type: string
+      vault_purged:
+        type: boolean
+    type: object
   httpapi.HealthResponse:
     properties:
       database:
@@ -268,6 +489,173 @@ paths:
       summary: Daftar akun pemilik dokumen baru
       tags:
       - Auth
+  /distributions:
+    get:
+      description: Mengembalikan daftar distribusi (Controlled Link & Protected Export)
+        milik Owner yang sedang masuk, mendukung filter mode, status turunan, pencarian,
+        paginasi, serta ringkasan dashboard dan aktivitas terbaru.
+      parameters:
+      - description: 'Filter mode: controlled_link atau protected_export'
+        in: query
+        name: mode
+        type: string
+      - description: 'Filter status: active, exhausted, expired, locked, revoked,
+          exported'
+        in: query
+        name: status
+        type: string
+      - description: Cari penerima, keperluan, atau Tracking ID
+        in: query
+        name: q
+        type: string
+      - description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Jumlah item per halaman (default 20, maks 50)
+        in: query
+        name: limit
+        type: integer
+      - description: Sertakan ringkasan KPI dan aktivitas terbaru
+        in: query
+        name: include_summary
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/distributions.ListDistributionsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Daftar riwayat distribusi dokumen milik Owner
+      tags:
+      - Dashboard
+  /distributions/{id}:
+    get:
+      description: Mengembalikan rincian satu distribusi milik Owner termasuk area
+        sensor, metadata EXIF yang dihapus, riwayat akses, serta tautan berbagi dan
+        kode QR apabila tautan terkendali masih berstatus active.
+      parameters:
+      - description: UUID distribusi
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/distributions.DistributionDetailResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Detail lengkap distribusi, EXIF terhapus, log akses, dan QR aktif
+      tags:
+      - Dashboard
+  /distributions/{id}/revoke:
+    post:
+      description: Mencabut akses Controlled Link secara permanen, menghapus ciphertext
+        dari vault, mencatat access_logs dan security_audit_logs, serta mengirim notifikasi
+        SSE revoked secara real-time.
+      parameters:
+      - description: UUID distribusi
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/distributions.RevokeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      - CSRFToken: []
+      summary: Kill Switch instan untuk mencabut tautan terkendali
+      tags:
+      - Dashboard
+  /events/stream:
+    get:
+      description: Membuka koneksi Server-Sent Events (text/event-stream) bagi Owner
+        untuk menerima notifikasi langsung saat tautan dibuat, dibuka penerima, gagal
+        PIN, terkunci otomatis, atau dicabut.
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: Event stream (text/event-stream)
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - CookieAuth: []
+      summary: Stream SSE notifikasi akses dan keamanan real-time
+      tags:
+      - Events
   /health:
     get:
       description: Memeriksa kesiapan layanan API TandaJaga dan konektivitas PostgreSQL.

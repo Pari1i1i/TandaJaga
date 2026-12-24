@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stellaray/tandajaga/backend/internal/crypto"
 	"github.com/stellaray/tandajaga/backend/internal/media"
+	"github.com/stellaray/tandajaga/backend/internal/sse"
 	"github.com/stellaray/tandajaga/backend/internal/vault"
 )
 
@@ -19,6 +20,7 @@ var ErrValidation = errors.New("validasi gagal")
 type Service struct {
 	repo          *Repository
 	vaultStore    *vault.Store
+	broker        *sse.Broker
 	masterKEK     []byte
 	publicBaseURL string
 }
@@ -30,6 +32,10 @@ func NewService(repo *Repository, vaultStore *vault.Store, masterKEK []byte, pub
 		masterKEK:     masterKEK,
 		publicBaseURL: strings.TrimRight(strings.TrimSpace(publicBaseURL), "/"),
 	}
+}
+
+func (s *Service) SetEventBroker(broker *sse.Broker) {
+	s.broker = broker
 }
 
 type UploadedFile struct {
@@ -216,9 +222,10 @@ func (s *Service) ExportProtected(ctx context.Context, req ExportRequest) (Expor
 
 	sha256Hash := crypto.SHA256Hex(finalBytes)
 
+	distID := uuid.New()
 	err = s.repo.SaveProtectedExport(ctx, ProtectedExportRecord{
 		Document:           singleDoc,
-		DistributionID:     uuid.New(),
+		DistributionID:     distID,
 		OwnerID:            req.OwnerID,
 		TrackingID:         trackingID,
 		RecipientName:      recipient,
@@ -234,6 +241,18 @@ func (s *Service) ExportProtected(ctx context.Context, req ExportRequest) (Expor
 	})
 	if err != nil {
 		return ExportResult{}, err
+	}
+
+	if s.broker != nil {
+		s.broker.Publish(req.OwnerID, sse.Event{
+			EventType:      "created",
+			DistributionID: distID.String(),
+			TrackingID:     trackingID,
+			RecipientName:  recipient,
+			DeviceLabel:    deviceLabelFromUA(req.UserAgent),
+			Message:        fmt.Sprintf("Ekspor terproteksi untuk %s (%s) dibuat", recipient, trackingID),
+			CreatedAt:      now,
+		})
 	}
 
 	return ExportResult{
@@ -385,6 +404,18 @@ func (s *Service) CreateControlledLink(ctx context.Context, req ControlledLinkRe
 	if err != nil {
 		_ = s.vaultStore.DeleteCiphertext(blobPath)
 		return ControlledLinkResponse{}, err
+	}
+
+	if s.broker != nil {
+		s.broker.Publish(req.OwnerID, sse.Event{
+			EventType:      "created",
+			DistributionID: distID.String(),
+			TrackingID:     trackingID,
+			RecipientName:  recipient,
+			DeviceLabel:    deviceLabelFromUA(req.UserAgent),
+			Message:        fmt.Sprintf("Tautan terkendali untuk %s (%s) dibuat", recipient, trackingID),
+			CreatedAt:      time.Now().UTC(),
+		})
 	}
 
 	shareURL := fmt.Sprintf("%s/s/%s", s.publicBaseURL, rawShareToken)
