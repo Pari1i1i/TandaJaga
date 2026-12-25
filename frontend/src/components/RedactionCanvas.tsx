@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { X } from "lucide-react";
 import type {
   ContextMode,
@@ -53,6 +53,38 @@ export function RedactionCanvas({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [draft, setDraft] = useState<DraftRect | null>(null);
   const [moving, setMoving] = useState<MovingBox | null>(null);
+  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedBoxId && !redactions.some((b) => b.id === selectedBoxId)) {
+      setSelectedBoxId(null);
+    }
+  }, [redactions, selectedBoxId]);
+
+  useEffect(() => {
+    if (!selectedBoxId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.tagName === "SELECT" ||
+          activeEl.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "Backspace" || e.key === "Delete") {
+        e.preventDefault();
+        onRemoveBox(selectedBoxId);
+        setSelectedBoxId(null);
+      } else if (e.key === "Escape") {
+        setSelectedBoxId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedBoxId, onRemoveBox]);
 
   const getNormalizedPoint = (e: PointerEvent<HTMLDivElement>) => {
     const el = containerRef.current;
@@ -69,6 +101,7 @@ export function RedactionCanvas({
     if (e.button !== 0 && e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
     if (target.closest("button") || target.closest("[data-redaction-box]")) return;
+    setSelectedBoxId(null);
     const pt = getNormalizedPoint(e);
     setDraft({ startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y });
     if (e.currentTarget.setPointerCapture) {
@@ -83,6 +116,7 @@ export function RedactionCanvas({
     if (e.button !== 0 && e.pointerType === "mouse") return;
     if ((e.target as HTMLElement).closest("button")) return;
     e.stopPropagation();
+    setSelectedBoxId(box.id);
     const pt = getNormalizedPoint(e);
     setMoving({
       id: box.id,
@@ -138,8 +172,9 @@ export function RedactionCanvas({
 
     if (w >= 0.025 && h >= 0.025) {
       const nextIndex = redactions.length + 1;
+      const newId = `box-${Date.now()}-${nextIndex}`;
       onAddBox({
-        id: `box-${Date.now()}-${nextIndex}`,
+        id: newId,
         field_label: `Area Sensor #${nextIndex}`,
         x: Number(x.toFixed(4)),
         y: Number(y.toFixed(4)),
@@ -147,6 +182,7 @@ export function RedactionCanvas({
         h: Number(h.toFixed(4)),
         style: activeStyle,
       });
+      setSelectedBoxId(newId);
     }
   };
 
@@ -232,11 +268,13 @@ export function RedactionCanvas({
         {redactions.map((box, index) => {
           const isPixelate = box.style === "pixelate";
           const isMovingThis = moving?.id === box.id;
+          const isSelected = selectedBoxId === box.id;
           return (
             <div
               key={box.id}
               data-testid={`redaction-box-${index}`}
               data-redaction-box={box.id}
+              data-selected={isSelected ? "true" : "false"}
               onPointerDown={(e) => handleBoxPointerDown(e, box)}
               style={{
                 left: `${box.x * 100}%`,
@@ -248,7 +286,11 @@ export function RedactionCanvas({
                   : undefined,
                 backgroundSize: isPixelate ? "12px 12px" : undefined,
               }}
-              className={`absolute rounded-[3px] border-2 border-[var(--sem-blue)] ${
+              className={`absolute rounded-[3px] border-2 ${
+                isSelected
+                  ? "border-[var(--accent-yellow)] ring-2 ring-[var(--accent-yellow)]/70"
+                  : "border-[var(--sem-blue)]"
+              } ${
                 isMovingThis ? "cursor-grabbing" : "cursor-grab"
               } ${isPixelate ? "bg-[#475569]/95" : "bg-[#13233a]"}`}
             >
@@ -260,6 +302,7 @@ export function RedactionCanvas({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (selectedBoxId === box.id) setSelectedBoxId(null);
                     onRemoveBox(box.id);
                   }}
                   aria-label={`Hapus ${box.field_label}`}
@@ -287,7 +330,7 @@ export function RedactionCanvas({
       </div>
 
       <p className="mt-3 font-sans text-[12px] text-[var(--ink-muted)] text-center">
-        Tarik pada gambar untuk menambah kotak sensor, atau seret kotak yang ada untuk memindahkannya.
+        Tarik pada gambar untuk menambah kotak sensor, seret untuk memindahkan, atau klik lalu tekan Backspace untuk menghapus.
       </p>
     </div>
   );

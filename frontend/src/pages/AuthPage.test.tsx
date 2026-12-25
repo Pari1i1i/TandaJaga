@@ -174,7 +174,7 @@ describe("AuthPage", () => {
         screen.getByRole("heading", { name: "Ringkasan Keamanan" }),
       ).toBeInTheDocument();
     });
-    expect(screen.getByText("Mode Blind Admin")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manajemen Akun" })).toBeInTheDocument();
   });
 
   it("shows error alert when login returns 401 INVALID_CREDENTIALS", async () => {

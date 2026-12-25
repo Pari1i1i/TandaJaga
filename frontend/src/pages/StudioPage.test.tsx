@@ -162,11 +162,28 @@ describe("StudioPage", () => {
     );
     expect(screen.getByTestId("redaction-box-0").style.left).toBe("20%");
 
-    // Deleting a redaction box requires confirmation dialog
-    await user.click(screen.getByRole("button", { name: /Hapus Area Sensor #1/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Batal" }));
+    // Pressing Backspace on a selected redaction box removes it immediately without confirmation
+    fireEvent.keyDown(window, { key: "Backspace" });
+    expect(screen.queryByTestId("redaction-box-0")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Draw again and verify X button removes it immediately without confirmation
+    fireEvent(
+      canvas,
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 50, clientY: 60 }),
+    );
+    fireEvent(
+      canvas,
+      new MouseEvent("pointermove", { bubbles: true, clientX: 200, clientY: 150 }),
+    );
+    fireEvent(
+      canvas,
+      new MouseEvent("pointerup", { bubbles: true, clientX: 200, clientY: 150 }),
+    );
     expect(screen.getByTestId("redaction-box-0")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Hapus Area Sensor #1/i }));
+    expect(screen.queryByTestId("redaction-box-0")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     // Validation warning renders inside the form card
     await user.click(screen.getByRole("button", { name: "Buat Tautan" }));

@@ -107,12 +107,6 @@ export function AppNavbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
-          {isAdmin && (
-            <span className="px-2.5 py-1 rounded-[6px] bg-[var(--sem-purple-tint)] text-[var(--sem-purple)] font-sans text-[12px] font-semibold">
-              Mode Blind Admin
-            </span>
-          )}
-
           <div
             className="min-h-[40px] pl-1.5 pr-3 rounded-[10px] bg-[var(--bg-paper)] border border-[var(--border-hairline)] inline-flex items-center gap-2"
             title={user?.full_name}
@@ -169,11 +163,6 @@ export function AppNavbar() {
             <span className="font-sans text-[13px] font-semibold text-[var(--ink-primary)]">
               {user?.full_name}
             </span>
-            {isAdmin && (
-              <span className="px-2 py-0.5 rounded-[6px] bg-[var(--sem-purple-tint)] text-[var(--sem-purple)] text-[11px] font-semibold">
-                Mode Blind Admin
-              </span>
-            )}
           </div>
 
           <nav aria-label="Navigasi mobile ruang kerja" className="flex flex-col gap-1">

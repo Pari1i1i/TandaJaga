@@ -52,8 +52,6 @@ interface ExportSuccessState {
 
 type PendingConfirm =
   | { kind: "reset_studio" }
-  | { kind: "clear_all_redactions" }
-  | { kind: "remove_redaction"; id: string; label: string }
   | { kind: "remove_doc"; id: string; filename: string }
   | null;
 
@@ -494,9 +492,7 @@ export function StudioPage() {
                   {redactions.length > 0 && (
                     <button
                       type="button"
-                      onClick={() =>
-                        setPendingConfirm({ kind: "clear_all_redactions" })
-                      }
+                      onClick={() => setRedactions([])}
                       className="min-h-[40px] px-3 rounded-[10px] font-sans text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--sem-red)] hover:bg-[var(--sem-red-tint)]/60 transition-colors"
                     >
                       Hapus Semua Sensor ({redactions.length})
@@ -519,14 +515,9 @@ export function StudioPage() {
                       prev.map((b) => (b.id === id ? { ...b, x, y } : b)),
                     )
                   }
-                  onRemoveBox={(id) => {
-                    const target = redactions.find((b) => b.id === id);
-                    setPendingConfirm({
-                      kind: "remove_redaction",
-                      id,
-                      label: target?.field_label || "Area Sensor",
-                    });
-                  }}
+                  onRemoveBox={(id) =>
+                    setRedactions((prev) => prev.filter((b) => b.id !== id))
+                  }
                 />
 
                 {/* Real EXIF Inspection Strip */}
@@ -1074,43 +1065,25 @@ export function StudioPage() {
         title={
           pendingConfirm?.kind === "reset_studio"
             ? "Ganti dokumen saat ini?"
-            : pendingConfirm?.kind === "clear_all_redactions"
-              ? "Hapus semua area sensor?"
-              : pendingConfirm?.kind === "remove_redaction"
-                ? `Hapus ${pendingConfirm.label}?`
-                : pendingConfirm?.kind === "remove_doc"
-                  ? "Hapus dokumen dari daftar?"
-                  : ""
+            : pendingConfirm?.kind === "remove_doc"
+              ? "Hapus dokumen dari daftar?"
+              : ""
         }
         description={
           pendingConfirm?.kind === "reset_studio"
             ? "Dokumen, area sensor, dan isian formulir yang sedang dibuka akan dihapus dari kanvas."
-            : pendingConfirm?.kind === "clear_all_redactions"
-              ? `Seluruh ${redactions.length} kotak sensor pada foto ini akan dihapus.`
-              : pendingConfirm?.kind === "remove_redaction"
-                ? "Kotak sensor ini akan dihapus dari pratinjau dokumen."
-                : pendingConfirm?.kind === "remove_doc"
-                  ? `Berkas ${pendingConfirm.filename} akan dihapus dari daftar PDF gabungan.`
-                  : ""
+            : pendingConfirm?.kind === "remove_doc"
+              ? `Berkas ${pendingConfirm.filename} akan dihapus dari daftar PDF gabungan.`
+              : ""
         }
         confirmLabel={
-          pendingConfirm?.kind === "reset_studio"
-            ? "Ya, Ganti"
-            : pendingConfirm?.kind === "clear_all_redactions"
-              ? "Ya, Hapus Semua"
-              : "Ya, Hapus"
+          pendingConfirm?.kind === "reset_studio" ? "Ya, Ganti" : "Ya, Hapus"
         }
         tone="danger"
         onConfirm={() => {
           if (!pendingConfirm) return;
           if (pendingConfirm.kind === "reset_studio") {
             resetStudioWorkspace();
-          } else if (pendingConfirm.kind === "clear_all_redactions") {
-            setRedactions([]);
-          } else if (pendingConfirm.kind === "remove_redaction") {
-            setRedactions((prev) =>
-              prev.filter((b) => b.id !== pendingConfirm.id),
-            );
           } else if (pendingConfirm.kind === "remove_doc") {
             handleRemoveDoc(pendingConfirm.id);
           }
