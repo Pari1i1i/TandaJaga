@@ -75,10 +75,10 @@ export function AppNavbar() {
                   key={item.tab}
                   to={item.to}
                   aria-current={active ? "page" : undefined}
-                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors border-b-2 ${
+                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors nav-tab-underline nav-tab-underline-purple ${
                     active
-                      ? "border-[var(--sem-purple)] text-[var(--sem-purple)] font-semibold"
-                      : "border-transparent text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
+                      ? "text-[var(--sem-purple)] font-semibold"
+                      : "text-[var(--ink-secondary)] font-medium hover:text-[var(--sem-purple)]"
                   }`}
                 >
                   {item.label}
@@ -93,10 +93,10 @@ export function AppNavbar() {
                   key={item.to}
                   to={item.to}
                   aria-current={active ? "page" : undefined}
-                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors border-b-2 ${
+                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors nav-tab-underline ${
                     active
-                      ? "border-[var(--brand-navy)] text-[var(--ink-primary)] font-semibold"
-                      : "border-transparent text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
+                      ? "text-[var(--ink-primary)] font-semibold"
+                      : "text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   {item.label}

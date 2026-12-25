@@ -50,13 +50,13 @@ export function LandingNavbar() {
 
         <nav
           aria-label="Navigasi utama"
-          className="hidden lg:flex items-center gap-7"
+          className="hidden lg:flex items-center gap-7 h-full"
         >
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="min-h-[44px] inline-flex items-center font-sans text-[14px] leading-[20px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
+              className="h-full min-h-[44px] inline-flex items-center font-sans text-[14px] leading-[20px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors nav-tab-underline"
             >
               {item.label}
             </a>
