@@ -1,0 +1,16 @@
+{$DOMAIN} {
+    encode zstd gzip
+
+    @sse path /api/v1/events/stream
+    reverse_proxy @sse frontend:80 {
+        flush_interval -1
+    }
+
+    reverse_proxy frontend:80
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+}
+
