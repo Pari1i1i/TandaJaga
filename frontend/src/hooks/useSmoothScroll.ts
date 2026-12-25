@@ -1,9 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 
-export function useSmoothScroll(disabled = false) {
+export function useSmoothScroll(disabled = false, routeKey?: string) {
+  const lenisRef = useRef<Lenis | null>(null);
+
   useEffect(() => {
-    if (disabled || typeof window === "undefined") {
+    if (
+      disabled ||
+      typeof window === "undefined" ||
+      typeof ResizeObserver === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
 
@@ -16,6 +27,7 @@ export function useSmoothScroll(disabled = false) {
       wheelMultiplier: 0.9,
       touchMultiplier: 1.3,
     });
+    lenisRef.current = lenis;
 
     let rafId = 0;
     const raf = (time: number) => {
@@ -50,7 +62,16 @@ export function useSmoothScroll(disabled = false) {
       document.removeEventListener("click", handleAnchorClick);
       window.cancelAnimationFrame(rafId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, [disabled]);
-}
 
+  useEffect(() => {
+    if (!routeKey) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, 0);
+    }
+  }, [routeKey]);
+}

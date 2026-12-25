@@ -954,7 +954,10 @@ export function StudioPage() {
             if (e.target === e.currentTarget) setLinkResult(null);
           }}
         >
-          <div className="w-full max-w-[480px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[var(--shadow-popover)] p-6 flex flex-col gap-5 max-h-[90dvh] overflow-y-auto">
+          <div
+            data-lenis-prevent
+            className="w-full max-w-[480px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[var(--shadow-popover)] p-6 flex flex-col gap-5 max-h-[90dvh] overflow-y-auto"
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block px-2.5 py-0.5 rounded-[6px] bg-[var(--sem-green-tint)] text-[var(--sem-green)] font-sans text-[12px] font-semibold">

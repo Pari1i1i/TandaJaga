@@ -1,6 +1,7 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
+import { useSmoothScroll } from "./hooks/useSmoothScroll";
 import { AdminConsolePage } from "./pages/AdminConsolePage";
 import { AuthPage } from "./pages/AuthPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -10,6 +11,9 @@ import { LeakTracerPage } from "./pages/LeakTracerPage";
 import { StudioPage } from "./pages/StudioPage";
 
 export function AppRoutes() {
+  const { pathname } = useLocation();
+  useSmoothScroll(false, pathname);
+
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />

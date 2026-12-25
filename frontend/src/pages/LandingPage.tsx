@@ -11,7 +11,6 @@ import { BrandLogo } from "../components/BrandLogo";
 import { ButtonLink } from "../components/Button";
 import { EktpSimulator } from "../components/EktpSimulator";
 import { LandingNavbar } from "../components/LandingNavbar";
-import { useSmoothScroll } from "../hooks/useSmoothScroll";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -79,8 +78,6 @@ export function LandingPage() {
     damping: 24,
     restDelta: 0.001,
   });
-
-  useSmoothScroll(Boolean(prefersReducedMotion));
 
   useEffect(() => {
     const root = document.documentElement;

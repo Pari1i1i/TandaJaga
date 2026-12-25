@@ -142,7 +142,10 @@ export function DistributionDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[500px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[var(--shadow-popover)] p-6 flex flex-col gap-5 max-h-[90dvh] overflow-y-auto">
+      <div
+        data-lenis-prevent
+        className="w-full max-w-[500px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[var(--shadow-popover)] p-6 flex flex-col gap-5 max-h-[90dvh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between gap-3">
           <h2
             id="dist-detail-title"

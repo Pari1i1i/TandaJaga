@@ -52,7 +52,10 @@ export function ConfirmDialog({
         if (!isLoading && e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-[420px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[var(--shadow-popover)] p-6 flex flex-col gap-5">
+      <div
+        data-lenis-prevent
+        className="w-full max-w-[420px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[20px] shadow-[var(--shadow-popover)] p-6 flex flex-col gap-5"
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span
