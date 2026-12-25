@@ -10,7 +10,7 @@
 
 ---
 
-## Panduan Pengujian untuk Dewan Juri
+## Panduan Menjalankan
 
 ### Opsi 1: Uji Langsung di Web Live
 
