@@ -93,10 +93,10 @@ export function AppNavbar() {
                   key={item.to}
                   to={item.to}
                   aria-current={active ? "page" : undefined}
-                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors nav-tab-underline ${
+                  className={`h-full inline-flex items-center font-sans text-[14px] transition-colors nav-tab-underline nav-tab-underline-blue ${
                     active
-                      ? "text-[var(--ink-primary)] font-semibold"
-                      : "text-[var(--ink-secondary)] font-medium hover:text-[var(--ink-primary)]"
+                      ? "text-[var(--sem-blue)] font-semibold"
+                      : "text-[var(--ink-secondary)] font-medium hover:text-[var(--sem-blue)]"
                   }`}
                 >
                   {item.label}

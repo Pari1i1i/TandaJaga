@@ -124,10 +124,13 @@ html.lenis body {
 }
 
 .nav-tab-underline:hover::after,
-.nav-tab-underline:focus-visible::after,
-.nav-tab-underline[aria-current="page"]::after {
+.nav-tab-underline:focus-visible::after {
   transform: scaleX(1);
   transform-origin: left center;
+}
+
+.nav-tab-underline-blue {
+  --tab-line-color: var(--sem-blue);
 }
 
 .nav-tab-underline-purple {
