@@ -255,6 +255,7 @@ describe("StudioPage", () => {
     await waitFor(() => {
       expect(screen.getByText("TJ-5N9P-4Q2K")).toBeInTheDocument();
       expect(screen.getByText(/9f4c81b04c2b7e1d5f88a90211c3d4e5/)).toBeInTheDocument();
+      expect(screen.getByText("Unggah Foto e-KTP atau Dokumen")).toBeInTheDocument();
     });
 
     // Clicking Keluar opens confirmation dialog before logging out
@@ -378,6 +379,7 @@ describe("StudioPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("TJ-2222-3333")).toBeInTheDocument();
+      expect(screen.getByText("Unggah Foto e-KTP atau Dokumen")).toBeInTheDocument();
     });
 
     const exportCall = fetchMock.mock.calls.find(

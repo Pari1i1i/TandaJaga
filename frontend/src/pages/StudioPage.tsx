@@ -208,6 +208,7 @@ export function StudioPage() {
     docs.forEach((d) => URL.revokeObjectURL(d.previewUrl));
     setDocs([]);
     setActiveDocIndex(0);
+    setMode("controlled_link");
     setRecipientName("");
     setPurpose("");
     setMaxViews("1");
@@ -335,6 +336,7 @@ export function StudioPage() {
 
         const exported = await exportProtectedDocument(fd);
         triggerBrowserDownload(exported.blob, exported.filename);
+        resetStudioWorkspace();
         setExportResult({
           trackingId: exported.trackingId,
           sha256Hash: exported.sha256Hash,
@@ -390,6 +392,57 @@ export function StudioPage() {
           className="sr-only"
           aria-label="Tambah berkas gambar untuk PDF gabungan"
         />
+
+        {!isSubmitting && exportResult && (
+          <div
+            role="status"
+            className="bg-[var(--sem-green-tint)] border border-[#86efac] rounded-[16px] p-5 flex flex-col gap-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-sans text-[15px] font-semibold text-[var(--sem-green)]">
+                Berhasil diunduh: {exportResult.filename}
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[13px] font-semibold text-[var(--ink-primary)] bg-white px-2.5 py-1 rounded-[6px] border border-[var(--border-hairline)]">
+                  {exportResult.trackingId}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Tutup notifikasi ekspor"
+                  onClick={() => setExportResult(null)}
+                  className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-[var(--ink-secondary)] hover:bg-white/70 hover:text-[var(--ink-primary)] transition-colors"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <p className="font-sans text-[13px] text-[var(--ink-secondary)]">
+              File diproses langsung di RAM dan tidak disimpan di server (Zero-Retention).
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[var(--border-hairline)] rounded-[10px] px-3 py-2">
+              <span className="font-mono text-[12px] text-[var(--ink-secondary)] break-all">
+                SHA-256: {exportResult.sha256Hash}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleCopy("sha256", exportResult.sha256Hash)}
+                className="min-h-[36px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-muted)]"
+              >
+                {copiedField === "sha256" ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[var(--sem-green)]" aria-hidden="true" />
+                    <span>Tersalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Salin Hash</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
 
         {isSubmitting ? (
           /* Processing State (Figma 19:718 right card) */
@@ -646,48 +699,6 @@ export function StudioPage() {
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>Tambah Dokumen</span>
                   </Button>
-                </div>
-              )}
-
-              {/* Export Success Confirmation Banner */}
-              {exportResult && (
-                <div
-                  role="status"
-                  className="bg-[var(--sem-green-tint)] border border-[#86efac] rounded-[16px] p-5 flex flex-col gap-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-sans text-[15px] font-semibold text-[var(--sem-green)]">
-                      Berhasil diunduh: {exportResult.filename}
-                    </p>
-                    <span className="font-mono text-[13px] font-semibold text-[var(--ink-primary)] bg-white px-2.5 py-1 rounded-[6px] border border-[var(--border-hairline)]">
-                      {exportResult.trackingId}
-                    </span>
-                  </div>
-                  <p className="font-sans text-[13px] text-[var(--ink-secondary)]">
-                    File diproses langsung di RAM dan tidak disimpan di server (Zero-Retention).
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[var(--border-hairline)] rounded-[10px] px-3 py-2">
-                    <span className="font-mono text-[12px] text-[var(--ink-secondary)] break-all">
-                      SHA-256: {exportResult.sha256Hash}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopy("sha256", exportResult.sha256Hash)}
-                      className="min-h-[36px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-muted)]"
-                    >
-                      {copiedField === "sha256" ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-[var(--sem-green)]" aria-hidden="true" />
-                          <span>Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Salin Hash</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
