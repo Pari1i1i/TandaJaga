@@ -340,26 +340,41 @@ func (s *Service) CreateControlledLink(ctx context.Context, req ControlledLinkRe
 	}
 
 	docID := uuid.New()
-	blobPath, err := s.vaultStore.WriteCiphertext(docID, env.Ciphertext)
-	if err != nil {
-		return ControlledLinkResponse{}, fmt.Errorf("store encrypted blob: %w", err)
+	var (
+		blobPath  string
+		vaultBlob []byte
+	)
+	if s.vaultStore != nil {
+		blobPath, err = s.vaultStore.WriteCiphertext(docID, env.Ciphertext)
+		if err != nil {
+			return ControlledLinkResponse{}, fmt.Errorf("store encrypted blob: %w", err)
+		}
+	} else {
+		blobPath = "db://" + docID.String()
+		vaultBlob = env.Ciphertext
+	}
+
+	cleanupDiskBlob := func() {
+		if s.vaultStore != nil && blobPath != "" {
+			_ = s.vaultStore.DeleteCiphertext(blobPath)
+		}
 	}
 
 	trackingID, err := crypto.GenerateTrackingID()
 	if err != nil {
-		_ = s.vaultStore.DeleteCiphertext(blobPath)
+		cleanupDiskBlob()
 		return ControlledLinkResponse{}, fmt.Errorf("generate tracking id: %w", err)
 	}
 
 	rawShareToken, err := crypto.GenerateRandomToken(24)
 	if err != nil {
-		_ = s.vaultStore.DeleteCiphertext(blobPath)
+		cleanupDiskBlob()
 		return ControlledLinkResponse{}, fmt.Errorf("generate share token: %w", err)
 	}
 	tokenHash := crypto.HashTokenSHA256(rawShareToken)
 	encToken, tokenNonce, err := crypto.SealAESGCM(s.masterKEK, []byte(rawShareToken))
 	if err != nil {
-		_ = s.vaultStore.DeleteCiphertext(blobPath)
+		cleanupDiskBlob()
 		return ControlledLinkResponse{}, fmt.Errorf("seal share token: %w", err)
 	}
 
@@ -388,6 +403,7 @@ func (s *Service) CreateControlledLink(ctx context.Context, req ControlledLinkRe
 		Vault: VaultRow{
 			DocumentID:        docID,
 			EncryptedBlobPath: blobPath,
+			EncryptedBlob:     vaultBlob,
 			WrappedDEK:        env.WrappedDEK,
 			DEKNonce:          env.DEKNonce,
 			ContentNonce:      env.ContentNonce,
@@ -410,7 +426,7 @@ func (s *Service) CreateControlledLink(ctx context.Context, req ControlledLinkRe
 		UserAgent:           req.UserAgent,
 	})
 	if err != nil {
-		_ = s.vaultStore.DeleteCiphertext(blobPath)
+		cleanupDiskBlob()
 		return ControlledLinkResponse{}, err
 	}
 

@@ -58,6 +58,7 @@ type VaultViewRecord struct {
 	Purpose           string
 	ContextMode       string
 	EncryptedBlobPath string
+	EncryptedBlob     []byte
 	WrappedDEK        []byte
 	DEKNonce          []byte
 	ContentNonce      []byte
@@ -328,6 +329,7 @@ func (r *Repository) GetVaultForView(ctx context.Context, distID uuid.UUID) (*Va
 			d.purpose,
 			d.context_mode,
 			dv.encrypted_blob_path,
+			dv.encrypted_blob,
 			dv.wrapped_dek,
 			dv.dek_nonce,
 			dv.content_nonce
@@ -340,6 +342,7 @@ func (r *Repository) GetVaultForView(ctx context.Context, distID uuid.UUID) (*Va
 		&rec.Purpose,
 		&rec.ContextMode,
 		&rec.EncryptedBlobPath,
+		&rec.EncryptedBlob,
 		&rec.WrappedDEK,
 		&rec.DEKNonce,
 		&rec.ContentNonce,

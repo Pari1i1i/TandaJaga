@@ -142,4 +142,22 @@ func TestSeedDemoDataCreatesVerifiableAccountsAndIsIdempotent(t *testing.T) {
 			t.Fatalf("password verification failed for %s (ok=%v, err=%v)", tc.email, ok, err)
 		}
 	}
+
+	// Verify EnsureBootstrapAdmin creates a security_admin account and is idempotent.
+	if err := database.EnsureBootstrapAdmin(ctx, pool, "Bootstrap@Local.Test", "SuperSecret#2026"); err != nil {
+		t.Fatalf("first EnsureBootstrapAdmin failed: %v", err)
+	}
+	if err := database.EnsureBootstrapAdmin(ctx, pool, "bootstrap@local.test", "DifferentPass#2026"); err != nil {
+		t.Fatalf("second EnsureBootstrapAdmin failed: %v", err)
+	}
+	var bootHash, bootRole string
+	if err := pool.QueryRow(ctx, "SELECT password_hash, role FROM users WHERE email = 'bootstrap@local.test'").Scan(&bootHash, &bootRole); err != nil {
+		t.Fatalf("query bootstrap admin: %v", err)
+	}
+	if bootRole != "security_admin" {
+		t.Fatalf("expected security_admin role, got %s", bootRole)
+	}
+	if ok, err := crypto.VerifyPassword("SuperSecret#2026", bootHash); err != nil || !ok {
+		t.Fatalf("bootstrap admin password mismatch (ok=%v, err=%v)", ok, err)
+	}
 }

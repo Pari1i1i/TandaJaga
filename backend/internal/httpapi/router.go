@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
@@ -40,12 +41,17 @@ func NewRouter(deps Dependencies) http.Handler {
 	r.Use(chiMiddleware.RealIP)
 	r.Use(chiMiddleware.Recoverer)
 
-	origin := deps.FrontendOrigin
-	if origin == "" {
-		origin = "http://localhost:5173"
+	var allowedOrigins []string
+	for _, part := range strings.Split(deps.FrontendOrigin, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			allowedOrigins = append(allowedOrigins, trimmed)
+		}
+	}
+	if len(allowedOrigins) == 0 {
+		allowedOrigins = []string{"http://localhost:5173"}
 	}
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{origin},
+		AllowedOrigins:   allowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Content-Type", "X-CSRF-Token"},
 		ExposedHeaders:   []string{"X-Tracking-Id", "X-File-Sha256", "Content-Disposition"},

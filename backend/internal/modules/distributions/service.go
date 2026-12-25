@@ -126,7 +126,7 @@ func (s *Service) Revoke(ctx context.Context, ownerID, distID uuid.UUID, remoteA
 	}
 
 	if !res.AlreadyRevoked {
-		if res.BlobPath != "" && s.vaultStore != nil {
+		if res.BlobPath != "" && !strings.HasPrefix(res.BlobPath, "db://") && s.vaultStore != nil {
 			_ = s.vaultStore.DeleteCiphertext(res.BlobPath)
 		}
 		if s.broker != nil {

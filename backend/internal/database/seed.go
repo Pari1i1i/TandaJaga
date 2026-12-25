@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -225,4 +226,36 @@ func sealDemoToken(rawToken string, masterKEK []byte) (tokenHash string, ciphert
 	}
 	ciphertext = gcm.Seal(nil, nonce, []byte(rawToken), nil)
 	return tokenHash, ciphertext, nonce, nil
+}
+
+// EnsureBootstrapAdmin creates an initial security_admin account when ADMIN_EMAIL and
+// ADMIN_PASSWORD are provided. Safe to call on every startup (idempotent).
+func EnsureBootstrapAdmin(ctx context.Context, pool *pgxpool.Pool, email, password string) error {
+	cleanEmail := strings.ToLower(strings.TrimSpace(email))
+	cleanPass := strings.TrimSpace(password)
+	if cleanEmail == "" || cleanPass == "" {
+		return nil
+	}
+
+	var exists bool
+	if err := pool.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE lower(email) = $1)", cleanEmail).Scan(&exists); err != nil {
+		return fmt.Errorf("check bootstrap admin: %w", err)
+	}
+	if exists {
+		return nil
+	}
+
+	hash, err := crypto.HashPassword(cleanPass)
+	if err != nil {
+		return fmt.Errorf("hash bootstrap admin password: %w", err)
+	}
+
+	_, err = pool.Exec(ctx, `
+		INSERT INTO users (id, email, full_name, password_hash, role, is_suspended)
+		VALUES ($1, $2, 'Admin', $3, 'security_admin', FALSE)
+	`, uuid.New(), cleanEmail, hash)
+	if err != nil {
+		return fmt.Errorf("insert bootstrap admin: %w", err)
+	}
+	return nil
 }

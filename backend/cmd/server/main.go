@@ -43,10 +43,6 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
-	if err := os.MkdirAll(cfg.VaultDir, 0o700); err != nil {
-		log.Fatalf("create vault dir: %v", err)
-	}
-
 	startupCtx, cancelStartup := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelStartup()
 
@@ -59,15 +55,26 @@ func main() {
 	if err := database.RunMigrations(startupCtx, pool); err != nil {
 		log.Fatalf("run migrations: %v", err)
 	}
+	if err := database.EnsureBootstrapAdmin(startupCtx, pool, cfg.AdminEmail, cfg.AdminPassword); err != nil {
+		log.Fatalf("ensure bootstrap admin: %v", err)
+	}
 	if cfg.SeedDemo {
 		if err := database.SeedDemoData(startupCtx, pool, cfg.MasterKEK); err != nil {
 			log.Fatalf("seed demo data: %v", err)
 		}
 	}
 
-	vaultStore, err := vault.NewStore(cfg.VaultDir)
-	if err != nil {
-		log.Fatalf("init vault store: %v", err)
+	var vaultStore *vault.Store
+	if cfg.VaultStorage == "local" {
+		if err := os.MkdirAll(cfg.VaultDir, 0o700); err != nil {
+			log.Fatalf("create vault dir: %v", err)
+		}
+		vaultStore, err = vault.NewStore(cfg.VaultDir)
+		if err != nil {
+			log.Fatalf("init vault store: %v", err)
+		}
+	} else {
+		log.Printf("Vault storage mode: postgres (encrypted BYTEA)")
 	}
 
 	authRepo := auth.NewRepository(pool)

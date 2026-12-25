@@ -20,6 +20,7 @@ import (
 	"github.com/stellaray/tandajaga/backend/internal/httpapi"
 	"github.com/stellaray/tandajaga/backend/internal/middleware"
 	"github.com/stellaray/tandajaga/backend/internal/modules/auth"
+	"github.com/stellaray/tandajaga/backend/internal/modules/distributions"
 	"github.com/stellaray/tandajaga/backend/internal/modules/shares"
 	"github.com/stellaray/tandajaga/backend/internal/modules/studio"
 	"github.com/stellaray/tandajaga/backend/internal/sse"
@@ -270,6 +271,111 @@ func TestGuestPinAutoLockAfterThreeFailuresAndBlindAdminViewBlock(t *testing.T) 
 	env.router.ServeHTTP(recAdmin, reqAdmin)
 	if recAdmin.Code != http.StatusForbidden {
 		t.Fatalf("Blind Admin on /view expected 403, got %d", recAdmin.Code)
+	}
+}
+
+func TestSharesPostgresVaultEndToEnd(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	pool := database.OpenIsolatedTestPool(t)
+	if err := database.RunMigrations(ctx, pool); err != nil {
+		t.Fatalf("RunMigrations: %v", err)
+	}
+	kek, _ := hex.DecodeString("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	if err := database.SeedDemoData(ctx, pool, kek); err != nil {
+		t.Fatalf("SeedDemoData: %v", err)
+	}
+
+	broker := sse.NewBroker()
+	authRepo := auth.NewRepository(pool)
+	authSvc := auth.NewService(authRepo)
+	authHandler := auth.NewHandler(authSvc, false)
+
+	// Pass nil vaultStore to exercise VAULT_STORAGE=postgres mode
+	studioRepo := studio.NewRepository(pool)
+	studioSvc := studio.NewService(studioRepo, nil, kek, "http://localhost:5173")
+	studioHandler := studio.NewHandler(studioSvc)
+
+	distRepo := distributions.NewRepository(pool)
+	distSvc := distributions.NewService(distRepo, nil, broker, kek, "http://localhost:5173")
+	distHandler := distributions.NewHandler(distSvc)
+
+	ticketStore := shares.NewViewTicketStore(60 * time.Second)
+	sharesRepo := shares.NewRepository(pool)
+	sharesSvc := shares.NewService(sharesRepo, nil, ticketStore, broker, kek)
+	sharesHandler := shares.NewHandler(sharesSvc, authRepo, authRepo)
+
+	router := httpapi.NewRouter(httpapi.Dependencies{
+		DB:                   pool,
+		AuthHandler:          authHandler,
+		StudioHandler:        studioHandler,
+		DistributionsHandler: distHandler,
+		SharesHandler:        sharesHandler,
+		SessionStore:         authRepo,
+		Auditor:              authRepo,
+	})
+
+	ownerCookie, ownerCSRF := loginAs(t, router, "owner@tandajaga.demo", "DemoOwner#2026")
+	rawToken, created := createControlledLinkForTest(t, router, ownerCookie, ownerCSRF, "2", "1234")
+
+	// Verify encrypted_blob is stored in Postgres with db:// path
+	var blobPath string
+	var blobLen int
+	err := pool.QueryRow(ctx, `
+		SELECT dv.encrypted_blob_path, octet_length(dv.encrypted_blob)
+		FROM document_vaults dv
+		JOIN distributions d ON d.document_id = dv.document_id
+		WHERE d.id = $1
+	`, created.DistributionID).Scan(&blobPath, &blobLen)
+	if err != nil {
+		t.Fatalf("query postgres vault row: %v", err)
+	}
+	if !strings.HasPrefix(blobPath, "db://") || blobLen == 0 {
+		t.Fatalf("expected db:// path with non-empty encrypted_blob, got path=%q len=%d", blobPath, blobLen)
+	}
+
+	// Unlock and render protected JPEG directly from Postgres vault
+	reqUnlock := httptest.NewRequest(http.MethodPost, "/api/v1/public/shares/"+rawToken+"/unlock", bytes.NewBufferString(`{"pin":"1234","human_confirmed":true}`))
+	reqUnlock.Header.Set("Content-Type", "application/json")
+	recUnlock := httptest.NewRecorder()
+	router.ServeHTTP(recUnlock, reqUnlock)
+	if recUnlock.Code != http.StatusOK {
+		t.Fatalf("unlock expected 200, got %d (%s)", recUnlock.Code, recUnlock.Body.String())
+	}
+	var unlocked shares.UnlockResponse
+	if err := json.Unmarshal(recUnlock.Body.Bytes(), &unlocked); err != nil {
+		t.Fatalf("unmarshal unlock: %v", err)
+	}
+
+	reqView := httptest.NewRequest(http.MethodGet, unlocked.ViewURL, nil)
+	recView := httptest.NewRecorder()
+	router.ServeHTTP(recView, reqView)
+	if recView.Code != http.StatusOK {
+		t.Fatalf("view expected 200, got %d (%s)", recView.Code, recView.Body.String())
+	}
+	if _, _, err := image.DecodeConfig(bytes.NewReader(recView.Body.Bytes())); err != nil {
+		t.Fatalf("rendered view bytes not valid image: %v", err)
+	}
+
+	// Revoke link and verify document_vaults row is purged
+	reqRevoke := httptest.NewRequest(http.MethodPost, "/api/v1/distributions/"+created.DistributionID+"/revoke", nil)
+	reqRevoke.AddCookie(ownerCookie)
+	reqRevoke.Header.Set(middleware.CSRFHeaderName, ownerCSRF)
+	recRevoke := httptest.NewRecorder()
+	router.ServeHTTP(recRevoke, reqRevoke)
+	if recRevoke.Code != http.StatusOK {
+		t.Fatalf("revoke expected 200, got %d (%s)", recRevoke.Code, recRevoke.Body.String())
+	}
+
+	var remainingVaultRows int
+	_ = pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM document_vaults dv
+		JOIN distributions d ON d.document_id = dv.document_id
+		WHERE d.id = $1
+	`, created.DistributionID).Scan(&remainingVaultRows)
+	if remainingVaultRows != 0 {
+		t.Fatalf("expected 0 vault rows after revoke, got %d", remainingVaultRows)
 	}
 }
 

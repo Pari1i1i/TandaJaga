@@ -191,9 +191,18 @@ func (s *Service) RenderProtectedView(ctx context.Context, rawToken, ticket stri
 		return nil, err
 	}
 
-	ciphertext, err := s.vaultStore.ReadCiphertext(rec.EncryptedBlobPath)
-	if err != nil {
-		return nil, ErrVaultUnavailable
+	var ciphertext []byte
+	if len(rec.EncryptedBlob) > 0 {
+		ciphertext = rec.EncryptedBlob
+	} else {
+		if s.vaultStore == nil {
+			return nil, ErrVaultUnavailable
+		}
+		var readErr error
+		ciphertext, readErr = s.vaultStore.ReadCiphertext(rec.EncryptedBlobPath)
+		if readErr != nil {
+			return nil, ErrVaultUnavailable
+		}
 	}
 
 	plaintext, err := crypto.DecryptEnvelope(

@@ -32,6 +32,7 @@ type DocumentRow struct {
 type VaultRow struct {
 	DocumentID        uuid.UUID
 	EncryptedBlobPath string
+	EncryptedBlob     []byte
 	WrappedDEK        []byte
 	DEKNonce          []byte
 	ContentNonce      []byte
@@ -152,9 +153,9 @@ func (r *Repository) SaveControlledLink(ctx context.Context, rec ControlledLinkR
 	}
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO document_vaults (document_id, encrypted_blob_path, wrapped_dek, dek_nonce, content_nonce)
-		VALUES ($1, $2, $3, $4, $5)
-	`, rec.Vault.DocumentID, rec.Vault.EncryptedBlobPath, rec.Vault.WrappedDEK, rec.Vault.DEKNonce, rec.Vault.ContentNonce); err != nil {
+		INSERT INTO document_vaults (document_id, encrypted_blob_path, encrypted_blob, wrapped_dek, dek_nonce, content_nonce)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, rec.Vault.DocumentID, rec.Vault.EncryptedBlobPath, rec.Vault.EncryptedBlob, rec.Vault.WrappedDEK, rec.Vault.DEKNonce, rec.Vault.ContentNonce); err != nil {
 		return fmt.Errorf("insert document_vaults: %w", err)
 	}
 
