@@ -26,6 +26,7 @@ type RedactionBox struct {
 	W          float64 `json:"w" example:"0.23"`
 	H          float64 `json:"h" example:"0.14"`
 	Style      string  `json:"style,omitempty" example:"solid"`
+	FileIndex  int     `json:"file_index,omitempty" example:"0"`
 }
 
 type ExifFinding struct {

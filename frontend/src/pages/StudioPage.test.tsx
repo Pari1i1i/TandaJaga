@@ -263,4 +263,138 @@ describe("StudioPage", () => {
     await user.click(screen.getByRole("button", { name: "Batal" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("keeps redaction boxes independent per photo and tags file_index on multi-file export", async () => {
+    const user = userEvent.setup();
+
+    fetchMock
+      .mockResolvedValueOnce(authenticatedOwnerMe())
+      .mockResolvedValueOnce(inspectSuccessResponse())
+      .mockResolvedValueOnce(inspectSuccessResponse())
+      .mockResolvedValueOnce(
+        new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": 'attachment; filename="tandajaga-tj-2222-3333.pdf"',
+            "X-Tracking-Id": "TJ-2222-3333",
+            "X-File-Sha256": "abcdef1234567890",
+          },
+        }),
+      );
+
+    renderStudio();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Pilih berkas gambar")).toBeInTheDocument();
+    });
+
+    const fileInput = screen.getByLabelText("Pilih berkas gambar") as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: {
+        files: [new File(["jpg-1"], "ktp-depan.jpg", { type: "image/jpeg" })],
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: "Protected Export" })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("tab", { name: "Protected Export" }));
+
+    const addMoreInput = screen.getByLabelText(
+      "Tambah berkas gambar untuk PDF gabungan",
+    ) as HTMLInputElement;
+    fireEvent.change(addMoreInput, {
+      target: {
+        files: [new File(["jpg-2"], "ktp-belakang.jpg", { type: "image/jpeg" })],
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /2\. ktp-belakang\.jpg/i })).toBeInTheDocument();
+    });
+
+    const mockRect = {
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 500,
+      bottom: 300,
+      width: 500,
+      height: 300,
+      toJSON: () => ({}),
+    };
+
+    // Draw box on photo #1
+    const canvas1 = screen.getByTestId("redaction-canvas");
+    vi.spyOn(canvas1, "getBoundingClientRect").mockReturnValue(mockRect);
+    fireEvent(
+      canvas1,
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 50, clientY: 60 }),
+    );
+    fireEvent(
+      canvas1,
+      new MouseEvent("pointermove", { bubbles: true, clientX: 150, clientY: 120 }),
+    );
+    fireEvent(
+      canvas1,
+      new MouseEvent("pointerup", { bubbles: true, clientX: 150, clientY: 120 }),
+    );
+    expect(screen.getByTestId("redaction-box-0")).toBeInTheDocument();
+    expect(screen.getByTestId("redaction-box-0").style.left).toBe("10%");
+
+    // Switch to photo #2: should have 0 boxes
+    await user.click(screen.getByRole("button", { name: /2\. ktp-belakang\.jpg/i }));
+    expect(screen.queryByTestId("redaction-box-0")).not.toBeInTheDocument();
+
+    // Draw a different box on photo #2
+    const canvas2 = screen.getByTestId("redaction-canvas");
+    vi.spyOn(canvas2, "getBoundingClientRect").mockReturnValue(mockRect);
+    fireEvent(
+      canvas2,
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 250, clientY: 150 }),
+    );
+    fireEvent(
+      canvas2,
+      new MouseEvent("pointermove", { bubbles: true, clientX: 400, clientY: 240 }),
+    );
+    fireEvent(
+      canvas2,
+      new MouseEvent("pointerup", { bubbles: true, clientX: 400, clientY: 240 }),
+    );
+    expect(screen.getByTestId("redaction-box-0")).toBeInTheDocument();
+    expect(screen.getByTestId("redaction-box-0").style.left).toBe("50%");
+
+    // Switch back to photo #1: its original box at 10% should still be intact
+    await user.click(screen.getByRole("button", { name: /1\. ktp-depan\.jpg/i }));
+    expect(screen.getByTestId("redaction-box-0").style.left).toBe("10%");
+
+    // Submit Protected Export and verify redactions JSON contains file_index 0 and 1
+    await user.type(screen.getByLabelText("Nama Penerima / Formulir"), "Bank Demo");
+    await user.type(screen.getByLabelText("Keperluan Pengiriman"), "Verifikasi");
+    await user.click(screen.getByRole("button", { name: "Unduh PDF" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("TJ-2222-3333")).toBeInTheDocument();
+    });
+
+    const exportCall = fetchMock.mock.calls.find(
+      ([url]) => typeof url === "string" && url.includes("/studio/export"),
+    );
+    expect(exportCall).toBeDefined();
+    const sentBody = exportCall?.[1]?.body as FormData;
+    const rawRedactions = sentBody.get("redactions");
+    expect(typeof rawRedactions).toBe("string");
+    const parsed = JSON.parse(rawRedactions as string) as Array<{
+      file_index: number;
+      x: number;
+    }>;
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0].file_index).toBe(0);
+    expect(parsed[0].x).toBeCloseTo(0.1, 2);
+    expect(parsed[1].file_index).toBe(1);
+    expect(parsed[1].x).toBeCloseTo(0.5, 2);
+  });
 });

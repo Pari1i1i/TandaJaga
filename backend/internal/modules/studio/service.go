@@ -147,15 +147,23 @@ func (s *Service) ExportProtected(ctx context.Context, req ExportRequest) (Expor
 	allCategories := make([]string, 0)
 	var singleDoc *DocumentRow
 
+	redactionsByFile := make(map[int][]media.RedactionBox)
+	for _, box := range req.Redactions {
+		if box.FileIndex < 0 || box.FileIndex >= len(req.Files) {
+			return ExportResult{}, fmt.Errorf("%w: indeks berkas sensor (%d) di luar jangkauan", ErrValidation, box.FileIndex)
+		}
+		redactionsByFile[box.FileIndex] = append(redactionsByFile[box.FileIndex], box)
+	}
+
 	for idx, f := range req.Files {
 		rgba, info, err := media.DecodeCleanAndResize(f.Bytes)
 		if err != nil {
 			return ExportResult{}, fmt.Errorf("%w: berkas #%d (%v)", ErrValidation, idx+1, err)
 		}
 
-		// Apply redactions to the primary document (first file)
-		if idx == 0 && len(req.Redactions) > 0 {
-			if err := media.ApplyRedactions(rgba, req.Redactions); err != nil {
+		// Apply only the redaction boxes belonging to this specific file
+		if boxes := redactionsByFile[idx]; len(boxes) > 0 {
+			if err := media.ApplyRedactions(rgba, boxes); err != nil {
 				return ExportResult{}, fmt.Errorf("%w: %v", ErrValidation, err)
 			}
 		}

@@ -42,6 +42,7 @@ interface LoadedDoc {
   file: File;
   previewUrl: string;
   inspect: InspectResult;
+  redactions: RedactionBox[];
 }
 
 interface ExportSuccessState {
@@ -87,7 +88,6 @@ export function StudioPage() {
   const [mode, setMode] = useState<StudioMode>("controlled_link");
   const [contextMode, setContextMode] = useState<ContextMode>("formal");
   const [redactionStyle, setRedactionStyle] = useState<RedactionStyle>("solid");
-  const [redactions, setRedactions] = useState<RedactionBox[]>([]);
 
   const [recipientName, setRecipientName] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -104,6 +104,23 @@ export function StudioPage() {
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   const activeDoc = docs[activeDocIndex] ?? docs[0] ?? null;
+  const activeRedactions = activeDoc?.redactions ?? [];
+  const totalRedactionsCount = docs.reduce(
+    (sum, d) => sum + d.redactions.length,
+    0,
+  );
+
+  const updateActiveDocRedactions = (
+    updater: (prev: RedactionBox[]) => RedactionBox[],
+  ) => {
+    if (!activeDoc) return;
+    const targetId = activeDoc.id;
+    setDocs((prev) =>
+      prev.map((d) =>
+        d.id === targetId ? { ...d, redactions: updater(d.redactions) } : d,
+      ),
+    );
+  };
 
   // Clean up object URLs on unmount
   const docsRef = useRef<LoadedDoc[]>([]);
@@ -142,6 +159,7 @@ export function StudioPage() {
           file,
           previewUrl: URL.createObjectURL(file),
           inspect: res,
+          redactions: [],
         });
       }
 
@@ -157,7 +175,6 @@ export function StudioPage() {
         docs.forEach((d) => URL.revokeObjectURL(d.previewUrl));
         setDocs(inspected);
         setActiveDocIndex(0);
-        setRedactions([]);
         if (inspected.length > 1) {
           setMode("protected_export");
           setOutputFormat("pdf_merged");
@@ -191,7 +208,6 @@ export function StudioPage() {
     docs.forEach((d) => URL.revokeObjectURL(d.previewUrl));
     setDocs([]);
     setActiveDocIndex(0);
-    setRedactions([]);
     setRecipientName("");
     setPurpose("");
     setMaxViews("1");
@@ -221,7 +237,9 @@ export function StudioPage() {
 
   const handleStyleChange = (nextStyle: RedactionStyle) => {
     setRedactionStyle(nextStyle);
-    setRedactions((prev) => prev.map((b) => ({ ...b, style: nextStyle })));
+    updateActiveDocRedactions((prev) =>
+      prev.map((b) => ({ ...b, style: nextStyle })),
+    );
   };
 
   const handleCopy = async (key: string, value: string) => {
@@ -261,17 +279,6 @@ export function StudioPage() {
       return;
     }
 
-    const redactionsPayload = JSON.stringify(
-      redactions.map(({ field_label, x, y, w, h, style }) => ({
-        field_label,
-        x,
-        y,
-        w,
-        h,
-        style,
-      })),
-    );
-
     setIsSubmitting(true);
     try {
       if (mode === "controlled_link") {
@@ -283,7 +290,21 @@ export function StudioPage() {
         fd.append("max_views", maxViews);
         fd.append("expires_in_hours", expiresInHours);
         if (cleanPin) fd.append("pin", cleanPin);
-        if (redactions.length > 0) fd.append("redactions", redactionsPayload);
+        if (activeRedactions.length > 0) {
+          fd.append(
+            "redactions",
+            JSON.stringify(
+              activeRedactions.map(({ field_label, x, y, w, h, style }) => ({
+                field_label,
+                x,
+                y,
+                w,
+                h,
+                style,
+              })),
+            ),
+          );
+        }
 
         const created = await createControlledLink(fd);
         resetStudioWorkspace();
@@ -297,7 +318,20 @@ export function StudioPage() {
         fd.append("purpose", cleanPurpose);
         fd.append("context_mode", contextMode);
         fd.append("output_format", effectiveFormat);
-        if (redactions.length > 0) fd.append("redactions", redactionsPayload);
+        const exportRedactions = docs.flatMap((doc, fileIndex) =>
+          doc.redactions.map(({ field_label, x, y, w, h, style }) => ({
+            field_label,
+            x,
+            y,
+            w,
+            h,
+            style,
+            file_index: fileIndex,
+          })),
+        );
+        if (exportRedactions.length > 0) {
+          fd.append("redactions", JSON.stringify(exportRedactions));
+        }
 
         const exported = await exportProtectedDocument(fd);
         triggerBrowserDownload(exported.blob, exported.filename);
@@ -382,7 +416,11 @@ export function StudioPage() {
                 <li className="flex items-center gap-2.5">
                   <span className="w-2 h-2 rounded-full bg-[var(--sem-green)]" aria-hidden="true" />
                   <span>
-                    Membakar {redactions.length} area sensor permanen ke piksel
+                    Membakar{" "}
+                    {mode === "controlled_link"
+                      ? activeRedactions.length
+                      : totalRedactionsCount}{" "}
+                    area sensor permanen ke piksel
                   </span>
                 </li>
                 <li className="flex items-center gap-2.5 font-medium text-[var(--sem-blue)]">
@@ -489,34 +527,39 @@ export function StudioPage() {
                     </button>
                   </div>
 
-                  {redactions.length > 0 && (
+                  {activeRedactions.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setRedactions([])}
+                      onClick={() => updateActiveDocRedactions(() => [])}
                       className="min-h-[40px] px-3 rounded-[10px] font-sans text-[13px] font-medium text-[var(--ink-secondary)] hover:text-[var(--sem-red)] hover:bg-[var(--sem-red-tint)]/60 transition-colors"
                     >
-                      Hapus Semua Sensor ({redactions.length})
+                      Hapus Semua Sensor ({activeRedactions.length})
                     </button>
                   )}
                 </div>
 
                 {/* Interactive Redaction Canvas */}
                 <RedactionCanvas
+                  key={activeDoc.id}
                   imageUrl={activeDoc.previewUrl}
                   imageAlt={`Pratinjau ${activeDoc.file.name}`}
-                  redactions={redactions}
+                  redactions={activeRedactions}
                   activeStyle={redactionStyle}
                   contextMode={contextMode}
                   recipientName={recipientName}
                   purpose={purpose}
-                  onAddBox={(box) => setRedactions((prev) => [...prev, box])}
+                  onAddBox={(box) =>
+                    updateActiveDocRedactions((prev) => [...prev, box])
+                  }
                   onMoveBox={(id, x, y) =>
-                    setRedactions((prev) =>
+                    updateActiveDocRedactions((prev) =>
                       prev.map((b) => (b.id === id ? { ...b, x, y } : b)),
                     )
                   }
                   onRemoveBox={(id) =>
-                    setRedactions((prev) => prev.filter((b) => b.id !== id))
+                    updateActiveDocRedactions((prev) =>
+                      prev.filter((b) => b.id !== id),
+                    )
                   }
                 />
 

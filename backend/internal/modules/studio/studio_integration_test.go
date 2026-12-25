@@ -230,11 +230,12 @@ func TestStudioInspectAndZeroRetentionExports(t *testing.T) {
 		t.Fatalf("zero-retention export must not write files to vault, found %d", len(entries))
 	}
 
-	// 3. Protected Export 2-file merged PDF
+	// 3. Protected Export 2-file merged PDF with independent per-file redactions
 	reqPDF := buildMultipartReq(t, http.MethodPost, "/api/v1/studio/export", map[string]string{
 		"recipient_name": "HRD PT Maju",
 		"purpose":        "Lamaran Kerja",
 		"output_format":  "pdf_merged",
+		"redactions":     `[{"field_label":"Sensor Doc 1","x":0.1,"y":0.1,"w":0.2,"h":0.2,"style":"solid","file_index":0},{"field_label":"Sensor Doc 2","x":0.5,"y":0.5,"w":0.2,"h":0.2,"style":"pixelate","file_index":1}]`,
 	}, "files", map[string][]byte{
 		"ektp.jpg": sampleJPEG,
 		"npwp.jpg": sampleJPEG,
@@ -249,6 +250,16 @@ func TestStudioInspectAndZeroRetentionExports(t *testing.T) {
 	}
 	if !bytes.HasPrefix(recPDF.Body.Bytes(), []byte("%PDF-")) {
 		t.Fatal("expected merged PDF output starting with %PDF-")
+	}
+	pdfTrackingID := recPDF.Header().Get("X-Tracking-Id")
+	var pdfRedactionCount int
+	_ = env.pool.QueryRow(context.Background(), `
+		SELECT COUNT(*) FROM distribution_redactions dr
+		JOIN distributions d ON d.id = dr.distribution_id
+		WHERE d.tracking_id = $1
+	`, pdfTrackingID).Scan(&pdfRedactionCount)
+	if pdfRedactionCount != 2 {
+		t.Fatalf("expected 2 persisted redactions for 2-file merged PDF, got %d", pdfRedactionCount)
 	}
 }
 
